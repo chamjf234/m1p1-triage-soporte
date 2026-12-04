@@ -1,0 +1,13 @@
+# Entorno virtual: se reconstruye con requirements.txt.
+.venv/
+
+# Secretos. Lo que se sube es .env.example (sin valores).
+.env
+
+# Cachés que Python genera solo.
+__pycache__/
+*.pyc
+
+# metrics.jsonl SÍ se sube: la consigna pide al menos una ejecución registrada.
+# Los resultados detallados de evals se pueden regenerar; decidí si los versionás.
+evals/resultados/
