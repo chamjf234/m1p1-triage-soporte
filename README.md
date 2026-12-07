@@ -23,8 +23,8 @@ Servicio que clasifica tickets de soporte en texto libre y devuelve un JSON vali
 
 ## Resultados de evals
 
-`python -m evals.runner` corre el holdout del dataset de evaluación (`evals/dataset.jsonl`: 44 casos
-etiquetados a mano, 32 de holdout y 12 de dev) con un proveedor fijo, y guarda cada corrida en
+`python -m evals.runner` corre el holdout del dataset de evaluación (`evals/dataset.jsonl`: 46 casos
+etiquetados a mano, 32 de holdout y 14 de dev) con un proveedor fijo, y guarda cada corrida en
 `evals/results/`. `python -m evals.report "evals/results/*.json"` vuelve a calcular el reporte sin
 llamar al modelo.
 
