@@ -9,8 +9,7 @@ __pycache__/
 *.pyc
 
 # metrics.jsonl SÍ se sube: la consigna pide al menos una ejecución registrada.
-# Los resultados detallados de evals se pueden regenerar; decidí si los versionás.
-evals/resultados/
+# Las corridas de evals (evals/results/) también: son la evidencia de la tabla del README (D5 de la fase 5).
 
 # Notas de trabajo (hoja de ruta, planes, diseño y guías): quedan locales, fuera de la entrega.
 PLAN.md
