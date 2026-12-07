@@ -76,8 +76,9 @@ class AnthropicProvider:
             "model": self.model,
             "messages": [m for m in messages if m["role"] != "system"],
             # Obligatorio en esta API (en la de OpenAI es opcional). El razonamiento, si
-            # está prendido, también gasta de este techo. Valor inicial; la tarea 2 de la
-            # fase 1 lo confirma con tokens medidos.
+            # está prendido, también gasta de este techo. Medido el 2026-12-06 con el prompt
+            # v1 y 3 tickets: 344 a 457 tokens de salida con effort none, y 359 a 446 con
+            # low. 1024 deja margen sin regalar: solo se cobra lo que se genera.
             "max_tokens": 1024,
         }
         if system:

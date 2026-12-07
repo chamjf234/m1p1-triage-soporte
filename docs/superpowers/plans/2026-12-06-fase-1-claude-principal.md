@@ -555,7 +555,7 @@ terminaría en `KeyError`, así que la 0.1 ahora pide poner `nvidia`. También s
 **Costo:** 6 llamadas a Haiku 5.5 (los steps 4 y 5), por menos de USD 0,002. La llamada a NVIDIA
 del step 7 es gratis.
 
-- [ ] **Step 1: Cambiar `src/main.py`**
+- [x] **Step 1: Cambiar `src/main.py`**
 
 Son 5 reemplazos exactos.
 
@@ -623,7 +623,7 @@ PROVIDERS = {
     # Datos de la llamada a stderr (fase 4: esto pasa a data/metrics.jsonl).
 ```
 
-- [ ] **Step 2: Chequeos gratis de la CLI**
+- [x] **Step 2: Chequeos gratis de la CLI**
 
 Run: `python -m src.main --help`
 
@@ -635,7 +635,7 @@ Expected:
 `main.py: error: argument --provider: invalid choice: 'gemini' (choose from 'anthropic', 'nvidia')`
 y después `2`.
 
-- [ ] **Step 3: Actualizar `M1P1/.env` sin mostrar ningún valor**
+- [x] **Step 3: Actualizar `M1P1/.env` sin mostrar ningún valor**
 
 El script reescribe solo esas tres claves y no imprime nada del archivo:
 
@@ -660,7 +660,7 @@ Run:
 Expected:
 `{'LLM_PROVIDER': 'anthropic', 'ANTHROPIC_MODEL': 'claude-haiku-5-5', 'ANTHROPIC_EFFORT': 'none'} True`
 
-- [ ] **Step 4: Primera llamada paga (~USD 0,0003)**
+- [x] **Step 4: Primera llamada paga (~USD 0,0003)**
 
 ```powershell
 python -m src.main "Me cobraron dos veces la suscripción de agosto y necesito la factura corregida para mi contador."
@@ -674,7 +674,7 @@ Expected:
 
 Si stdout sale vacío o el JSON queda cortado, se aplica la regla del step 6.
 
-- [ ] **Step 5: Medir `none` contra `low` (5 llamadas más)**
+- [x] **Step 5: Medir `none` contra `low` (5 llamadas más)**
 
 `load_dotenv` no pisa una variable que ya existe en el entorno, así que `$env:ANTHROPIC_EFFORT`
 gana sobre el `.env` mientras dure la sesión de PowerShell.
@@ -704,7 +704,12 @@ Expected:
 - Con `low`, `out` igual o mayor: Haiku puede saltarse el razonamiento en los pedidos simples, y
   si razona, esos tokens suman.
 
-- [ ] **Step 6: Decidir con lo medido**
+*(Medido al ejecutar, 2026-12-06: categorías correctas y latencias de 2,6 a 3,1 s, como se
+esperaba. Pero `out` dio de 344 a 457 con `none`, por encima de lo estimado: Claude escribe
+respuestas más largas que NVIDIA y su tokenizer cuenta más tokens por texto. Con `low`, `out`
+varió entre -31 y +15. La tabla está en `PLAN.md` → Fase 1 → Medido.)*
+
+- [x] **Step 6: Decidir con lo medido**
 
 - **`max_tokens`:**
   - Si ninguna salida pasó de 700 tokens y ningún JSON quedó cortado, queda en 1024.
@@ -712,7 +717,7 @@ Expected:
 - **`ANTHROPIC_EFFORT`:** queda en `none` por defecto. Con 3 tickets no se puede medir calidad.
   Los tokens y la latencia que suma `low` se anotan para el experimento de la fase 6.
 
-- [ ] **Step 7: Confirmar que NVIDIA sigue igual (gratis)**
+- [x] **Step 7: Confirmar que NVIDIA sigue igual (gratis)**
 
 ```powershell
 python -m src.main $t1 --provider nvidia
@@ -724,7 +729,7 @@ Expected:
   hallazgo 5, que se resuelve en la fase 2.
 - **stdout:** un JSON con `"category": "billing"`.
 
-- [ ] **Step 8: Dejar lo medido en el código**
+- [x] **Step 8: Dejar lo medido en el código**
 
 En `src/providers.py`, dentro de `AnthropicProvider.complete`, se reemplazan estas tres líneas:
 
@@ -747,13 +752,13 @@ Run: `python -m tests.check_providers`
 
 Expected: `15/15 casos OK`.
 
-- [ ] **Step 9: Actualizar `PLAN.md`**
+- [x] **Step 9: Actualizar `PLAN.md`**
 
 - En la tabla de fases, la fase 1 pasa a `**Hecha** (AAAA-MM-DD)`.
 - En "### Fase 1", se agrega un ítem "Medido:" con la tabla del step 5 y el costo por ticket.
   El costo se calcula con la fórmula de M1L1: `in × 0,10 / 1e6 + out × 0,50 / 1e6`.
 
-- [ ] **Step 10: Explicar el paso**
+- [x] **Step 10: Explicar el paso**
 
 Decisiones a defender:
 
@@ -766,7 +771,7 @@ Decisiones a defender:
   - Comparado con NVIDIA, que es gratis.
 - **Qué mostró `low` contra `none`,** y por qué eso no alcanza para cambiar el default.
 
-- [ ] **Step 11: Escribir la guía `docs/guias/1.2-cli-y-medicion.md`**
+- [x] **Step 11: Escribir la guía `docs/guias/1.2-cli-y-medicion.md`**
 
 Los comandos se corren desde `M1P1-practica/`. La guía incluye:
 
@@ -790,6 +795,8 @@ Los comandos se corren desde `M1P1-practica/`. La guía incluye:
 Se hace cuando lo apruebes. `.env` no se sube: está en `.gitignore`.
 
 ```powershell
-git add src/main.py src/providers.py PLAN.md docs/guias/1.2-cli-y-medicion.md
+git add src/main.py src/providers.py PLAN.md docs/guias/1.2-cli-y-medicion.md docs/superpowers/plans/2026-12-06-fase-1-claude-principal.md
 git commit -m "feat: usar Claude Haiku 5.5 como proveedor por defecto" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
+
+*(Corregido al ejecutar: se suma este plan, por los checkboxes y la nota de lo medido.)*

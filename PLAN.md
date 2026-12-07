@@ -38,7 +38,7 @@ Cubre:
 | Fase | Qué queda funcionando | Clases | Estado |
 |---|---|---|---|
 | 0 | Tu réplica de lo ya construido: contrato, prompt v1 y CLI con NVIDIA | M0L2, M1L1, M1L2, M1L3 | **En curso** (guía 0.1 lista) |
-| 1 | Claude (Haiku 5.5) como proveedor principal | M1L1, M0L1 | **En curso** (tarea 1 lista) |
+| 1 | Claude (Haiku 5.5) como proveedor principal | M1L1, M0L1 | **Hecha** (2026-12-06) |
 | 2 | Contrato garantizado con los dos proveedores: JSON válido siempre, o un código de salida claro | M1L3, M1L1, M0L2 | Pendiente (se reescribe el plan viejo) |
 | 3 | Fallback de Claude a NVIDIA | M1L1 | Pendiente |
 | 4 | Métricas por llamada en `data/metrics.jsonl` | M1L1, M1L5 | Pendiente |
@@ -78,7 +78,7 @@ Plan: [`docs/superpowers/plans/2026-12-06-fase-1-claude-principal.md`](docs/supe
 Tiene dos tareas:
 
 1. `AnthropicProvider`, con una spec sin API. Guía: `docs/guias/1.1-proveedor-anthropic.md`.
-2. Claude por defecto en la CLI y la medición paga.
+2. Claude por defecto en la CLI y la medición paga. Guía: `docs/guias/1.2-cli-y-medicion.md`.
 
 `AnthropicProvider` va en `src/providers.py`, con el mismo `complete()` y el mismo `LLMResult` que
 NVIDIA. La CLI acepta `--provider anthropic|nvidia`, con `anthropic` por defecto.
@@ -91,6 +91,33 @@ NVIDIA. La CLI acepta `--provider anthropic|nvidia`, con `anthropic` por defecto
 - En `.env.example` salen las variables `GEMINI_*` y entran las `ANTHROPIC_*`.
 - Hay un checkpoint pago: tokens de salida y latencia reales, con `effort` en `none` y en `low`.
   Son 6 llamadas y cuestan menos de USD 0,003. De ahí sale `max_tokens`.
+
+**Medido el 2026-12-06** (prompt v1, una corrida por caso). Las 6 respuestas parsean, cumplen el
+contrato y tienen la categoría correcta.
+
+| Ticket | effort | in | out | Latencia (s) | category | Costo (USD) |
+|---|---|---|---|---|---|---|
+| t1 (cobro doble) | none | 508 | 344 | 2,78 | billing | 0,000223 |
+| t2 (error 500) | none | 514 | 452 | 3,12 | technical | 0,000277 |
+| t3 (sin acceso) | none | 519 | 457 | 3,10 | account | 0,000280 |
+| t1 | low | 509 | 359 | 2,63 | billing | 0,000230 |
+| t2 | low | 515 | 421 | 3,08 | technical | 0,000262 |
+| t3 | low | 520 | 446 | 3,10 | account | 0,000275 |
+
+- **Costo por ticket**, con la fórmula de M1L1 (`in × 0,10 / 1e6 + out × 0,50 / 1e6`): USD
+  0,00026 en promedio con `none`. A ~12k tickets/mes son unos USD 3 por mes (de 2,7 a 3,4). La
+  salida es el 77-81 % del costo. Las 6 llamadas costaron USD 0,0015 en total.
+- **`max_tokens` queda en 1024.** La salida más larga fue de 457 tokens y ningún JSON quedó
+  cortado.
+- **`ANTHROPIC_EFFORT` queda en `none`.** `low` no sumó tokens (de -31 a +15 por ticket) ni
+  latencia. La relación caracteres/token de la respuesta fue la misma con los dos (~2,5), así que
+  con `low` el modelo casi no razonó en estos tickets. Con 3 tickets no se mide calidad: eso queda
+  para la fase 6.
+- **Salió más largo que lo estimado.** El plan esperaba de 100 a 300 tokens de salida, con NVIDIA
+  como referencia. Para t1, NVIDIA midió `in=336 out=114`. Las dos cosas suman:
+  - Claude escribe respuestas más largas: 882 caracteres contra 437.
+  - Su tokenizer cuenta más tokens por texto: 2,6 caracteres por token contra 3,8. Con la misma
+    entrada midió 508 tokens contra 336 (1,5 veces).
 
 Clases:
 

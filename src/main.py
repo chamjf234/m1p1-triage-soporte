@@ -4,11 +4,12 @@ Uso (desde la carpeta M1P1, con el .venv activado):
     python -m src.main "me cobraron dos veces la suscripción"
     python -m src.main "no puedo entrar" --prompt v1 --provider nvidia
 
-Estado (paso 2 de PLAN.md): imprime la respuesta CRUDA del modelo, sin validar.
+Estado (fase 1 de PLAN.md): imprime la respuesta CRUDA del modelo, sin validar.
 Pendiente:
-    paso 3 -> validar con schemas.TriageResponse y reintentar si falla
-    paso 4 -> registrar métricas en data/metrics.jsonl
-    paso 9 -> guardrails de entrada y salida
+    fase 2 -> validar con schemas.TriageResponse y reintentar si falla
+    fase 3 -> fallback de Claude a NVIDIA
+    fase 4 -> registrar métricas en data/metrics.jsonl
+    fase 7 -> guardrails de entrada y salida
 
 Convención: stdout lleva SOLO el resultado (otro programa lo va a consumir con un
 pipe, por ejemplo `python -m src.main "..." > salida.json`), y todo lo demás
@@ -23,16 +24,17 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from src.prompts import build_messages, load_prompt
-from src.providers import NvidiaProvider
+from src.providers import AnthropicProvider, NvidiaProvider
 
 # Cargamos .env con ruta EXPLÍCITA (M1P1/.env). Sin ruta, load_dotenv() la busca
 # a partir del archivo que la llama y en algunos contextos falla (lo vimos al probar
 # desde stdin). Se hace a nivel de módulo, antes de leer LLM_PROVIDER más abajo.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-# Registro de proveedores: nombre en la CLI -> clase.
-# Agregar Gemini en el paso 5 = una línea acá, sin tocar el resto de main.py.
+# Registro de proveedores: nombre en la CLI -> clase. Sumar Claude en la fase 1 fue
+# una línea acá: el resto de main.py no cambió, porque solo usa complete().
 PROVIDERS = {
+    "anthropic": AnthropicProvider,
     "nvidia": NvidiaProvider,
 }
 
@@ -44,7 +46,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--provider",
         choices=PROVIDERS,  # argparse rechaza solo cualquier valor que no esté en el dict
-        default=os.getenv("LLM_PROVIDER", "nvidia"),
+        # Claude es el principal (fase 1); LLM_PROVIDER en .env puede cambiarlo.
+        default=os.getenv("LLM_PROVIDER", "anthropic"),
         help="Proveedor de LLM (default: LLM_PROVIDER en .env).",
     )
     return parser.parse_args()
@@ -64,7 +67,7 @@ def main() -> None:
 
     result = provider.complete(messages)
 
-    # Datos de la llamada a stderr (paso 4: esto pasa a data/metrics.jsonl).
+    # Datos de la llamada a stderr (fase 4: esto pasa a data/metrics.jsonl).
     print(
         f"[{result.provider}/{result.model}] {result.latency_s}s | "
         f"tokens in={result.prompt_tokens} out={result.completion_tokens}",
