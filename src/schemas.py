@@ -4,7 +4,7 @@ Este archivo define la FORMA exacta de lo que devuelve la CLI:
     {answer, confidence, category, actions}
 
 Es lo primero que se construye porque todo lo demás depende de él:
-- main.py lo usa para validar lo que devuelve el LLM (y reintentar si no cumple).
+- triage.py lo usa para validar lo que devuelve el LLM (y reintentar si no cumple).
 - evals/runner.py lo usa para leer la categoría predicha sin adivinar con regex.
 - Quien consuma el servicio (el agente de soporte, otro sistema) confía en que la
   salida SIEMPRE tiene esta forma. Por eso es un "contrato": no cambia.
@@ -15,7 +15,7 @@ Es lo primero que se construye porque todo lo demás depende de él:
 # si los datos no cumplen, Pydantic lanza ValidationError.
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ---------------------------------------------------------------------------
 # Categorías válidas: ÚNICA FUENTE DE VERDAD
@@ -46,6 +46,12 @@ Category = Literal[CATEGORIES]
 
 class TriageResponse(BaseModel):
     """Respuesta estructurada para un ticket de soporte."""
+
+    # strict=True: sin conversiones silenciosas de tipo. En el modo por defecto (laxo),
+    # Pydantic acepta "confidence": true como 1.0 y "0.9" (un texto) como 0.9. El contrato
+    # pasaría aunque el modelo no lo respete, que es justo lo que queremos detectar (fila 1
+    # del repaso). El entero 1 sigue pasando: en JSON, 1 y 1.0 son el mismo número.
+    model_config = ConfigDict(strict=True)
 
     # Texto de respuesta propuesto para enviarle al cliente.
     # Field(...) agrega reglas de DOMINIO encima del tipo. min_length=1 rechaza "":

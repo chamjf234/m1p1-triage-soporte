@@ -269,6 +269,7 @@ Antes de empezar hay que tomar la decisión 3.
 | 8 | (Medido el 2026-12-07.) Cada corrida de la CLI tarda ~7,6 s antes de llamar al modelo: `import anthropic` carga 3.709 módulos (~6 s, casi todo `anthropic.types`) e `import openai` tarda ~2 s. Importar cada SDK dentro de su proveedor ahorraría los ~2 s de `openai` cuando se usa Claude | Fase 3, a evaluar junto con el fallback |
 | 9 | (Visto el 2026-12-07 en la referencia de errores de la API.) Con Sonnet 5.5 y Opus 5.5, `thinking: {"type": "disabled"}` da 400: Sonnet pide `{"type": "between_tools"}` (con effort `high` o menos) y Opus, omitir `thinking` y controlar la profundidad con `effort`. Hoy `ANTHROPIC_EFFORT=none` solo sirve con Haiku 5.5 | Fase 8, antes de la comparativa con Sonnet |
 | 10 | `check_providers` no revisa que NVIDIA mande `reasoning_effort`. Sin él, Nemotron razona ~560 tokens y se corta con `max_tokens=600` (`finish=length`). Falta un caso en la spec | Fase 2, tarea 3 (el conteo pasa de 46 a 47) |
+| 11 | `triage()` modifica `messages[0]` al reintentar. En el fallback, `build_messages` tiene que quedar dentro de la función por proveedor (`_triage_with`), para que NVIDIA no reciba la corrección de un intento de Claude. El comentario de `ORIGINALES` en `check_providers.py` dice que la lista pasa al otro proveedor: corregirlo entonces | Fase 3 |
 
 ## Pendientes del repaso de M1 (2026-12-06)
 
@@ -277,9 +278,9 @@ Salieron de repasar las lecturas contra este código y el repo del profe. Lo que
 
 | # | Hallazgo | Se resuelve en |
 |---|---|---|
-| 1 | Pydantic en modo laxo acepta `"confidence": true` como 1.0 y `"0.9"` (texto): contradice el "preferimos que falle" de `schemas.py`. Usar `ConfigDict(strict=True)`; el entero `1` sigue pasando (verificado) | Fase 2, tarea 2 |
-| 2 | El reintento inyecta `str(e)` en el system: ~250 caracteres, con la URL de la doc de Pydantic y un `input_value` que copia salida del modelo (texto no confiable) al rol con más autoridad. Usar el formato compacto `campo: mensaje` (~70 caracteres), como el profe | Fase 2, tarea 2 |
-| 3 | `LLMResult` no tiene `finish_reason`. Un JSON truncado por `max_tokens` se reintenta con "EOF while parsing" y, con temperature=0, se vuelve a cortar. Agregarlo y, si es `"length"`, pedir una respuesta más breve | Fase 2, tareas 1 y 2 |
+| 1 | Pydantic en modo laxo acepta `"confidence": true` como 1.0 y `"0.9"` (texto): contradice el "preferimos que falle" de `schemas.py`. Usar `ConfigDict(strict=True)`; el entero `1` sigue pasando (verificado) | Resuelto en la fase 2, tarea 2 |
+| 2 | El reintento inyecta `str(e)` en el system: ~250 caracteres, con la URL de la doc de Pydantic y un `input_value` que copia salida del modelo (texto no confiable) al rol con más autoridad. Usar el formato compacto `campo: mensaje` (~70 caracteres), como el profe | Resuelto en la fase 2, tarea 2 |
+| 3 | `LLMResult` no tiene `finish_reason`. Un JSON truncado por `max_tokens` se reintenta con "EOF while parsing" y, con temperature=0, se vuelve a cortar. Agregarlo y, si es `"length"`, pedir una respuesta más breve | Resuelto en la fase 2, tareas 1 y 2 |
 | 4 | `metrics.jsonl` no registra qué prompt se usó: sin `prompt_version` (y un hash del prompt ya armado) no se puede atribuir un cambio de costo o de exactitud | Fase 4 |
 | 5 | Inclinación para la pregunta de los reintentos: una línea por llamada al LLM, con un campo `attempt`. Así la tasa de reintentos es una métrica (con structured output debería ser casi 0) | Fase 4 |
 | 6 | Gemini: los 3.x razonan por defecto (`thinking_level`; `minimal` no garantiza apagarlo) y aceptan solo un subconjunto de JSON Schema. Falta medir si el modelo ve el schema: la misma llamada sin schema, con schema y con schema + descripciones largas; si `prompt_tokens` no cambia, no lo ve | Obsoleta: Gemini quedó fuera (2026-12-06) |

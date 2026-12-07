@@ -97,6 +97,8 @@ for categoria in ("billing", "technical", "account", "other"):
     debe_pasar(f"category={categoria!r}", con(category=categoria))
 debe_pasar("confidence en el borde inferior (0.0)", con(confidence=0.0))
 debe_pasar("confidence en el borde superior (1.0)", con(confidence=1.0))
+# En JSON, 1 y 1.0 son el mismo número: el modo estricto no debe rechazar el entero.
+debe_pasar("confidence entera (1)", con(confidence=1))
 # DECISIÓN DE DISEÑO (puede ser otra): permitimos actions=[] porque hay tickets "other"
 # (por ejemplo, una consulta comercial) donde el agente humano no tiene que hacer nada
 # más que enviar la respuesta. Si decidís exigir al menos una acción, pasá este caso a
@@ -116,6 +118,9 @@ debe_fallar("category vacía", con(category=""))
 debe_fallar("confidence > 1 (1.3)", con(confidence=1.3))
 debe_fallar("confidence < 0 (-0.1)", con(confidence=-0.1))
 debe_fallar("confidence como porcentaje (92)", con(confidence=92))
+# Modo estricto: en el modo por defecto, Pydantic convierte estos dos en 1.0 y 0.9 sin avisar.
+debe_fallar("confidence booleana (true)", con(confidence=True))
+debe_fallar("confidence como texto ('0.9')", con(confidence="0.9"))
 debe_fallar("falta answer", con(answer=BORRAR))
 debe_fallar("falta category", con(category=BORRAR))
 debe_fallar("answer vacía", con(answer=""))

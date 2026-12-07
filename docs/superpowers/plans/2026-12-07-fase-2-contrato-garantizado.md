@@ -62,7 +62,7 @@ menos de USD 0,005, con margen para repetir alguna.
 | `src/main.py` (modificar) | 1, 4 | Tarea 1: cambio provisorio, que pasa el schema e imprime `finish`. Tarea 4: archivo nuevo |
 | `tests/check_schemas.py` (modificar) | 2 | 3 casos del modo estricto (26 casos) |
 | `src/schemas.py` (modificar) | 2 | `ConfigDict(strict=True)` |
-| `tests/check_triage.py` (crear) | 2 | Spec del reintento con un proveedor falso (22 casos) |
+| `tests/check_triage.py` (crear) | 2 | Spec del reintento con un proveedor falso (26 casos) |
 | `src/triage.py` (crear) | 2 | Validación, reintento con el error compacto y errores del contrato |
 | `src/prompts.py` (modificar) | 4 | `available_versions()`, para `--prompt` |
 | `tests/check_cli.py` (crear) | 4 | Spec de la CLI vista desde afuera (41 casos) |
@@ -79,7 +79,7 @@ corrió también con un bug metido a propósito (una mutación), para confirmar 
 |---|---|---|
 | `check_providers`, tarea 1 | 32/32 | Mandar el schema sin `transform_schema`: 30/32 |
 | `check_schemas` | 24/26 en modo laxo, 26/26 en estricto | (el modo laxo hace de mutación) |
-| `check_triage` | 22/22 | Reintentar con `str(error)`: 17/22 |
+| `check_triage` | 26/26 | Reintentar con `str(error)`: 21/26. Los 4 casos del orden de las decisiones se sumaron en la revisión de la tarea 2 |
 | `check_providers`, tarea 3 | 46/46 | Sacar el 429 de los transitorios: 45/46 |
 | `check_cli` | 32/41 con keys falsas | Sin los avisos INFO de los SDK: 31/41 |
 
@@ -950,6 +950,7 @@ check("válida al primer intento -> devuelve la respuesta", respuesta.category =
 check("válida al primer intento -> 1 llamada", len(fake.systems) == 1)
 check("válida al primer intento -> sin aviso de error", AVISO not in fake.systems[0])
 check("pide el schema generado desde TriageResponse", fake.schemas[0] == TriageResponse.model_json_schema())
+check("el ticket llega al modelo", TICKET in fake.users[0])
 
 # 2. Inválida y después válida: reintenta UNA vez, con el error compacto en el system.
 fake = FakeProvider(MAYUSCULA, VALIDA)
@@ -990,6 +991,15 @@ fake = FakeProvider(VALIDA)
 check("ticket vacío -> InvalidTicketError", levanta(InvalidTicketError, fake, ticket="   "))
 check("ticket vacío -> 0 llamadas", len(fake.systems) == 0)
 
+# 8. El orden de las decisiones: un refusal gana aunque el texto valide, y lo que valida
+#    se usa aunque el modelo no haya terminado con "stop".
+fake = FakeProvider((VALIDA, "refusal"))
+check("refusal con JSON válido -> igual ModelRefusal", levanta(ModelRefusal, fake))
+for finish in ("length", "other"):
+    fake = FakeProvider((VALIDA, finish))
+    check(f"finish={finish} con JSON válido -> la usa, 1 llamada",
+          triage(TICKET, fake, PROMPT).category == "billing" and len(fake.systems) == 1)
+
 
 # ---------- Reporte ----------
 for nombre, ok in resultados:
@@ -1020,10 +1030,11 @@ Tres capas, y cada una cubre lo que la anterior no puede:
 1. Structured output (providers.py): el proveedor restringe la generación al schema.
 2. Pydantic en modo estricto (schemas.py): valida igual, porque "forzar la estructura no
    elimina los fallos" (M1L3). Un JSON truncado por max_tokens sigue pasando, y Claude
-   recibe el schema sin sus límites (minimum, maximum, minLength), así que no los garantiza.
+   recibe los límites (minimum, maximum, minLength) solo como texto en la descripción, no
+   como restricción, así que no los garantiza.
 3. Reintento con el error (este archivo): si la validación falla, se vuelve a pedir
-   diciéndole al modelo QUÉ estuvo mal. Repetir la llamada idéntica devolvería casi seguro
-   la misma respuesta inválida.
+   diciéndole al modelo QUÉ estuvo mal. Repetir la llamada idéntica es "una apuesta al
+   azar" (M1L3): con temperature=0 (NVIDIA) devuelve casi seguro lo mismo.
 """
 import logging
 
@@ -1052,7 +1063,8 @@ class ContractError(Exception):
     """El modelo no cumplió el contrato en MAX_ATTEMPTS intentos.
 
     Equivale a ContratoInvalidoError de M1L3 (HTTP 502). main.py sale con código 2: es un
-    problema del prompt o del schema, y reintentar igual no lo arregla.
+    problema del prompt, del schema o de max_tokens (si se cortó: ver finish en el log), y
+    reintentar igual no lo arregla.
     """
 
 
@@ -1069,7 +1081,9 @@ def _feedback(error: ValidationError) -> str:
 
     No usamos str(error): mide cientos de caracteres, trae la URL de la doc de Pydantic y un
     input_value que copia la salida del modelo (texto no confiable) al system prompt, el rol
-    con más autoridad (fila 2 del repaso). Acá solo leemos loc (dónde) y msg (qué).
+    con más autoridad (fila 2 del repaso). Acá solo leemos loc (dónde) y msg (qué). Es seguro
+    mientras TriageResponse no use extra="forbid": con eso, loc traería claves inventadas
+    por el modelo.
     """
     return "; ".join(
         # loc es la ruta al campo: ("actions", 0) -> "actions.0". Un JSON roto no tiene
@@ -1130,7 +1144,7 @@ def triage(ticket: str, provider, prompt: dict) -> TriageResponse:
 
 Run: `python -m tests.check_triage`
 
-Expected: `22/22 casos OK`, con exit 0.
+Expected: `26/26 casos OK`, con exit 0.
 
 - [ ] **Step 8: Mutación: reintentar con `str(error)` tiene que fallar**
 
@@ -1147,14 +1161,14 @@ finally:
 '@ | python -
 ```
 
-Expected: `17/22 casos OK`. Fallan los 5 casos del formato del aviso:
+Expected: `21/26 casos OK`. Fallan los 5 casos del formato del aviso:
 
 - "nombra el campo".
 - "no copia la salida".
 - "no trae la URL".
 - Los dos de "4 errores".
 
-Después, `python -m tests.check_triage` vuelve a dar `22/22`.
+Después, `python -m tests.check_triage` vuelve a dar `26/26`.
 
 - [ ] **Step 9: Las otras specs siguen igual**
 
@@ -1199,7 +1213,7 @@ La guía incluye:
 - **Checkpoints:**
   - Después del punto 3, la spec pasa el caso 1 y se corta en el caso 2 con un traceback de
     `ValidationError`. Es justo lo que arregla el reintento.
-  - Después del punto 4: `22/22`.
+  - Después del punto 4: `26/26`.
   - Para ver la diferencia entre los dos formatos del error (el script va en ASCII, por
     PowerShell 5.1):
 
@@ -1913,7 +1927,7 @@ Expected: dos líneas `INFO Retrying request to /v1/messages in ... seconds`, de
 
 Run: `python -m tests.check_schemas; python -m tests.check_providers; python -m tests.check_triage`
 
-Expected: `26/26`, `46/46` y `22/22`. `check_cli` ya dio `41/41` en el step 5.
+Expected: `26/26`, `46/46` y `26/26`. `check_cli` ya dio `41/41` en el step 5.
 
 - [ ] **Step 9: Actualizar `PLAN.md`**
 
