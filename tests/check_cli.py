@@ -100,7 +100,7 @@ check("proveedor inalcanzable -> stderr dice 'ERROR anthropic: Connection'", b"E
 # 4. Lo que no se puede provocar de verdad: un refusal, un contrato incumplido 3 veces y
 #    un proveedor sin crédito.
 #    Corremos main() en este mismo proceso con un proveedor falso en el registro. main.py
-#    no se entera: solo instancia la clase del registro y se la pasa a triage(), que usa
+#    no se entera: le pasa la clase del registro a triage(), que la construye y solo usa
 #    complete() (inversión de dependencias, M0L1).
 # Acá y no arriba: al importarse, src.main carga el .env en ESTE proceso. Si pasara antes de
 # armar ENV_BASE, los subprocesos heredarían las keys, y no notaríamos un main.py que no

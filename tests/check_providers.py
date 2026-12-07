@@ -65,8 +65,9 @@ SCHEMA = {
     "required": ["confidence"],
 }
 # Copia de lo que le pasamos a complete(), para comprobar, después de llamarlo, que no lo
-# modificó: triage.py reusa la misma lista y el mismo schema en cada intento, y en la
-# fase 3 se los pasa al otro proveedor.
+# modificó: triage.py reusa la misma lista en los reintentos con un mismo proveedor, y el
+# mismo schema en todos los intentos. Al siguiente proveedor de la cadena no le pasa esa
+# lista: arma una nueva (hallazgo 11 de la verificación).
 ORIGINALES = copy.deepcopy((MENSAJES, SCHEMA))
 
 
@@ -267,6 +268,8 @@ for nombre, error_sdk, esperado in [
      ProviderError),
 ]:
     check(f"claude: {nombre} -> {esperado.__name__}", type(error_de(claude(), error_sdk)) is esperado)
+error = error_de(claude(), error_http(anthropic.PaymentRequiredError, 402, cuerpo("billing_error")))
+check("claude: el mensaje del 402 es el del SDK, con el proveedor delante", str(error) == "anthropic: Error code: 402")
 # El 402 es "Payment Required" en cualquier API: también vale para NVIDIA (SDK de openai).
 check("nvidia: 402 -> OutOfCredit", type(error_de(NvidiaProvider(), error_http(openai.APIStatusError, 402))) is OutOfCredit)
 

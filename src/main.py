@@ -53,7 +53,8 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 log = logging.getLogger("src.main")
 
 # Registro de proveedores: nombre en la CLI -> clase. Sumar Claude en la fase 1 fue
-# una línea acá: el resto de main.py no cambió: solo instancia la clase y se la pasa a triage(), que usa complete().
+# una línea acá: el resto de main.py no cambió. main.py le pasa la clase a triage(), que la
+# construye cuando le toca y solo usa complete().
 PROVIDERS = {
     "anthropic": AnthropicProvider,
     "nvidia": NvidiaProvider,
@@ -101,8 +102,9 @@ def main() -> int:
     # el primero que coincide. Con OutOfCredit abajo de ProviderUnavailable, saldría con 1
     # ("reintentar más tarde"), y esperar no carga crédito.
     try:
-        provider = PROVIDERS[args.provider]()
-        response = triage(args.ticket, provider, load_prompt(args.prompt))
+        # Provisorio hasta la tarea 3: una cadena de un solo proveedor, sin fallback. Va la
+        # CLASE, no el proveedor ya construido: triage() lo construye cuando le toca.
+        response = triage(args.ticket, [PROVIDERS[args.provider]], load_prompt(args.prompt))
     except OutOfCredit as error:
         log.error("%s", error)
         return 2

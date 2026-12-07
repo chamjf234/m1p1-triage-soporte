@@ -1,7 +1,9 @@
-"""Spec de src/triage.py: valida, reintenta con el error y falla con errores tipados.
+"""Spec de src/triage.py: valida, reintenta con el error, recorre la cadena de proveedores y
+falla con errores tipados.
 
-No llama a ninguna API: usa un proveedor falso que devuelve respuestas guionadas. Así se
-prueba la LÓGICA de reintentos gratis, rápido y siempre igual (un LLM real no falla a pedido).
+No llama a ninguna API: usa proveedores falsos que devuelven respuestas guionadas. Así se
+prueba la LÓGICA de reintentos y de fallback gratis, rápido y siempre igual (un LLM real no
+falla a pedido).
 
 Correr desde la carpeta M1P1 (con el .venv activado):
     python -m tests.check_triage
@@ -10,7 +12,7 @@ import logging
 import sys
 
 try:
-    from src.providers import LLMResult
+    from src.providers import ConfigError, LLMResult, OutOfCredit, ProviderError, ProviderUnavailable
     from src.schemas import TriageResponse
     from src.triage import MAX_ATTEMPTS, ContractError, InvalidTicketError, ModelRefusal, triage
 except ImportError as error:
@@ -32,8 +34,9 @@ AVISO = "Tu respuesta anterior"
 class FakeProvider:
     """Devuelve las respuestas en orden (la última se repite) y anota lo que recibió.
 
-    Cada respuesta es un texto (el modelo terminó normal: finish="stop") o una tupla
-    (texto, finish) para simular un corte por largo o un refusal.
+    Cada respuesta es un texto (el modelo terminó normal: finish="stop"), una tupla
+    (texto, finish) para simular un corte por largo o un refusal, o una excepción, que se
+    levanta como lo haría un proveedor real (por ejemplo, ProviderUnavailable).
     """
 
     def __init__(self, *respuestas):
@@ -42,6 +45,12 @@ class FakeProvider:
         self.users = []  # mensaje del usuario de cada llamada
         self.schemas = []  # schema que pidió triage en cada llamada
 
+    def __call__(self):
+        # triage() recibe la cadena como "fábricas" (en main.py, las clases de los
+        # proveedores) y construye cada proveedor recién cuando le toca. Para el falso,
+        # construirlo es devolverse a sí mismo: así cada caso lo arma antes, con sus respuestas.
+        return self
+
     def complete(self, messages, schema):
         # Guardamos el string tal como llegó en ESTA llamada: si triage lo cambia después,
         # el registro no se altera (los str de Python son inmutables).
@@ -49,6 +58,8 @@ class FakeProvider:
         self.users.append(messages[1]["content"])
         self.schemas.append(schema)
         respuesta = self.respuestas[min(len(self.systems), len(self.respuestas)) - 1]
+        if isinstance(respuesta, Exception):
+            raise respuesta
         texto, finish = respuesta if isinstance(respuesta, tuple) else (respuesta, "stop")
         return LLMResult(text=texto, finish=finish, provider="fake", model="fake",
                          prompt_tokens=1, completion_tokens=1, latency_s=0.0)
@@ -61,19 +72,33 @@ def check(nombre, ok):
     resultados.append((nombre, bool(ok)))
 
 
-def levanta(error_esperado, fake, ticket=TICKET):
-    """True si triage() levanta ese error. Cualquier otra excepción NO se atrapa a
-    propósito: si aparece, triage está fallando de una forma que main.py no espera."""
+def levanta(error_esperado, *cadena, ticket=TICKET):
+    """True si triage() levanta ese error con esa cadena de proveedores. Cualquier otra
+    excepción NO se atrapa a propósito: si aparece, triage está fallando de una forma que
+    main.py no espera."""
     try:
-        triage(ticket, fake, PROMPT)
+        triage(ticket, list(cadena), PROMPT)
     except error_esperado:
         return True
     return False
 
 
+def resultado(*cadena, ticket=TICKET):
+    """Lo que devuelve triage() con esa cadena: la respuesta o, si levantó, la excepción.
+
+    Atrapa cualquier excepción a propósito, por dos razones: el caso puede comparar la clase
+    EXACTA (OutOfCredit también es un ProviderUnavailable), y un error inesperado hace
+    fallar el caso sin cortar el resto de la spec.
+    """
+    try:
+        return triage(ticket, list(cadena), PROMPT)
+    except Exception as error:
+        return error
+
+
 # 1. Válida de entrada: una sola llamada, sin aviso y con el schema del contrato.
 fake = FakeProvider(VALIDA)
-respuesta = triage(TICKET, fake, PROMPT)
+respuesta = triage(TICKET, [fake], PROMPT)
 check("válida al primer intento -> devuelve la respuesta", respuesta.category == "billing")
 check("válida al primer intento -> 1 llamada", len(fake.systems) == 1)
 check("válida al primer intento -> sin aviso de error", AVISO not in fake.systems[0])
@@ -82,7 +107,7 @@ check("el ticket llega al modelo", TICKET in fake.users[0])
 
 # 2. Inválida y después válida: reintenta UNA vez, con el error compacto en el system.
 fake = FakeProvider(MAYUSCULA, VALIDA)
-triage(TICKET, fake, PROMPT)
+triage(TICKET, [fake], PROMPT)
 check("inválida y luego válida -> 2 llamadas", len(fake.systems) == 2)
 check("el 2º intento lleva el aviso en el system", AVISO in fake.systems[1])
 check("el aviso nombra el campo que falló ('category: ...')", "category:" in fake.systems[1])
@@ -92,7 +117,7 @@ check("el mensaje del usuario no cambia entre intentos", fake.users[0] == fake.u
 
 # 3. Cortada por largo (finish="length"): reintenta pidiendo una respuesta más breve.
 fake = FakeProvider((TRUNCADA, "length"), VALIDA)
-triage(TICKET, fake, PROMPT)
+triage(TICKET, [fake], PROMPT)
 check("cortada por largo -> reintenta y se recupera", len(fake.systems) == 2)
 check("cortada por largo -> el aviso pide una respuesta más breve", "más breve" in fake.systems[1])
 check("cortada por largo -> el aviso no trae el error de parseo", "EOF" not in fake.systems[1])
@@ -105,7 +130,7 @@ check("el aviso no se acumula (1 por system prompt)", fake.systems[-1].count(AVI
 
 # 5. Cuatro errores a la vez: el aviso se queda con los 3 primeros.
 fake = FakeProvider(CUATRO_ERRORES, VALIDA)
-triage(TICKET, fake, PROMPT)
+triage(TICKET, [fake], PROMPT)
 check("4 errores -> el aviso nombra los 3 primeros campos", all(f"{c}:" in fake.systems[1] for c in ("answer", "confidence", "category")))
 check("4 errores -> el aviso no nombra el 4º (actions)", "actions" not in fake.systems[1])
 
@@ -126,7 +151,81 @@ check("refusal con JSON válido -> igual ModelRefusal", levanta(ModelRefusal, fa
 for finish in ("length", "other"):
     fake = FakeProvider((VALIDA, finish))
     check(f"finish={finish} con JSON válido -> la usa, 1 llamada",
-          triage(TICKET, fake, PROMPT).category == "billing" and len(fake.systems) == 1)
+          triage(TICKET, [fake], PROMPT).category == "billing" and len(fake.systems) == 1)
+
+
+# ---------- 9. La cadena de proveedores (fase 3, diseño §3 y §4) ----------
+# Errores nuevos en cada caso: una misma instancia levantada dos veces arrastraría su
+# traceback y su contexto de un caso al otro.
+def caido():
+    return ProviderUnavailable("proveedor caído (simulado)")
+
+
+def sin_credito():
+    return OutOfCredit("proveedor sin crédito (simulado)")
+
+
+def sin_key():
+    """Como NvidiaProvider() sin NVIDIA_API_KEY: falla al CONSTRUIRSE, antes de llamar."""
+    raise ConfigError("Faltan NVIDIA_API_KEY o NVIDIA_MODEL en .env (simulado)")
+
+
+# 9a. El primero no está disponible: responde el segundo.
+primero, segundo = FakeProvider(caido()), FakeProvider(VALIDA)
+check("primero caído -> responde el segundo",
+      isinstance(resultado(primero, segundo), TriageResponse) and len(segundo.systems) == 1)
+check("primero caído -> 1 sola llamada al primero (los reintentos de red son de su SDK)", len(primero.systems) == 1)
+# OutOfCredit es un ProviderUnavailable: para el fallback, es lo mismo.
+check("primero sin crédito -> responde el segundo",
+      isinstance(resultado(FakeProvider(sin_credito()), FakeProvider(VALIDA)), TriageResponse))
+
+# 9b. Cualquier otro error sale tal cual: el segundo no recibe el ticket (diseño D2).
+for nombre, error_esperado, respuesta in [
+    ("ConfigError", ConfigError, ConfigError("anthropic: 401 (simulado)")),
+    ("ProviderError", ProviderError, ProviderError("anthropic: 400 (simulado)")),
+    ("refusal", ModelRefusal, ("", "refusal")),
+    ("contrato incumplido", ContractError, MAYUSCULA),
+]:
+    segundo = FakeProvider(VALIDA)
+    check(f"{nombre} en el primero -> {error_esperado.__name__}, sin fallback",
+          type(resultado(FakeProvider(respuesta), segundo)) is error_esperado and len(segundo.systems) == 0)
+
+# 9c. Si se acaba la cadena, sale el error del ÚLTIMO: con él elige main.py el código de salida.
+check("caído y después sin crédito -> OutOfCredit (el del último)",
+      type(resultado(FakeProvider(caido()), FakeProvider(sin_credito()))) is OutOfCredit)
+check("sin crédito y después caído -> ProviderUnavailable (el del último)",
+      type(resultado(FakeProvider(sin_credito()), FakeProvider(caido()))) is ProviderUnavailable)
+check("cadena de uno (--provider) caído -> ProviderUnavailable",
+      type(resultado(FakeProvider(caido()))) is ProviderUnavailable)
+
+# 9d. Cada proveedor se construye recién cuando le toca (hallazgo 15 de la verificación).
+check("al segundo le falta la key y el primero responde -> responde, sin error",
+      isinstance(resultado(FakeProvider(VALIDA), sin_key), TriageResponse))
+check("al segundo le falta la key y el primero está caído -> ConfigError (el del último)",
+      type(resultado(FakeProvider(caido()), sin_key)) is ConfigError)
+# Al primero le falta la key: el ConfigError corta la cadena (D2). Un error de configuración
+# tiene que verse; no se tapa respondiendo con el siguiente proveedor.
+segundo = FakeProvider(VALIDA)
+check("al primero le falta la key -> ConfigError, sin fallback (diseño D2)",
+      type(resultado(sin_key, segundo)) is ConfigError and len(segundo.systems) == 0)
+# El ticket se valida antes de construir cualquier proveedor.
+check("ticket vacío -> lo rechaza sin construir ningún proveedor",
+      type(resultado(sin_key, ticket="   ")) is InvalidTicketError)
+# Una cadena de cualquier largo, no un primario y un respaldo fijos.
+tercero = FakeProvider(VALIDA)
+check("cadena de tres: caído, sin crédito y responde el tercero",
+      isinstance(resultado(FakeProvider(caido()), FakeProvider(sin_credito()), tercero), TriageResponse)
+      and len(tercero.systems) == 1)
+
+# 9e. Los reintentos de contrato van DENTRO de cada proveedor, y cada uno arranca con los
+#     mensajes originales: el segundo no recibe la corrección de un intento del primero
+#     (hallazgo 11 de la verificación).
+primero, segundo = FakeProvider(MAYUSCULA, caido()), FakeProvider(MAYUSCULA, VALIDA)
+resultado(primero, segundo)
+check("el primero reintentó con el aviso antes de caerse", len(primero.systems) == 2 and AVISO in primero.systems[1])
+check("el segundo arranca con el system original, sin el aviso del primero",
+      segundo.systems[:1] == [PROMPT["system"]])
+check("el segundo también reintenta su contrato (2 llamadas)", len(segundo.systems) == 2)
 
 
 # ---------- Reporte ----------

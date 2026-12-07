@@ -34,7 +34,7 @@ class OutOfCredit(ProviderUnavailable):
     llega como 400 sin código y queda como ProviderError).
 
     Es subclase de ProviderUnavailable porque, para el fallback, es lo mismo: este proveedor
-    no puede atender, y en la tarea 2 triage.py va a probar el siguiente proveedor de la
+    no puede atender, y triage.py prueba el siguiente proveedor de la
     cadena. Para quien llama no: esperar no carga crédito. Por eso main.py la atrapa ANTES
     que a su clase base y sale con código 2."""
 

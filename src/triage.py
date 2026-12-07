@@ -1,20 +1,23 @@
-"""Triage con contrato garantizado (M1L3).
+"""Triage con contrato garantizado (M1L3) y fallback entre proveedores (M1L1).
 
-Tres capas, y cada una cubre lo que la anterior no puede:
+Cuatro capas, y cada una cubre lo que la anterior no puede:
 1. Structured output (providers.py): el proveedor restringe la generación al schema.
 2. Pydantic en modo estricto (schemas.py): valida igual, porque "forzar la estructura no
    elimina los fallos" (M1L3). Un JSON truncado por max_tokens sigue pasando, y Claude
    recibe los límites (minimum, maximum, minLength) solo como texto en la descripción, no
    como restricción, así que no los garantiza.
-3. Reintento con el error (este archivo): si la validación falla, se vuelve a pedir
+3. Reintento con el error (_triage_with): si la validación falla, se vuelve a pedir
    diciéndole al modelo QUÉ estuvo mal. Repetir la llamada idéntica es "una apuesta al
    azar" (M1L3): con temperature=0 (NVIDIA) devuelve casi seguro lo mismo.
+4. Fallback (triage): si un proveedor no está disponible, se prueba el siguiente de la
+   cadena (M1L1, Patrón de Router con fallback).
 """
 import logging
 
 from pydantic import ValidationError
 
 from src.prompts import build_messages
+from src.providers import ProviderUnavailable
 from src.schemas import TriageResponse
 
 log = logging.getLogger(__name__)
@@ -38,15 +41,16 @@ class ContractError(Exception):
 
     Equivale a ContratoInvalidoError de M1L3 (HTTP 502). main.py sale con código 2: es un
     problema del prompt, del schema o de max_tokens (si se cortó: ver finish en el log), y
-    reintentar igual no lo arregla.
+    reintentar igual no lo arregla. Tampoco se pasa al siguiente proveedor: no es un
+    problema de disponibilidad.
     """
 
 
 class ModelRefusal(Exception):
     """El modelo se negó a responder. main.py sale con código 3.
 
-    No se reintenta: insistir (o, en la fase 3, pasarle el ticket a otro proveedor) sería
-    saltarse una barrera de seguridad.
+    No se reintenta ni se pasa al siguiente proveedor: insistir, o darle el mismo ticket a
+    otro modelo, sería saltarse una barrera de seguridad.
     """
 
 
@@ -67,16 +71,49 @@ def _feedback(error: ValidationError) -> str:
     )
 
 
-def triage(ticket: str, provider, prompt: dict) -> TriageResponse:
+def triage(ticket: str, chain: list, prompt: dict) -> TriageResponse:
     """Clasifica un ticket y devuelve una respuesta que cumple el contrato.
 
-    provider: cualquier objeto con complete(messages, schema) -> LLMResult.
+    chain: los proveedores en orden de preferencia, como "fábricas": cualquier cosa que, al
+        llamarla sin argumentos, devuelva un objeto con complete(messages, schema). En
+        main.py son las clases (AnthropicProvider, NvidiaProvider).
     prompt: el dict que devuelve load_prompt(), con las claves "system" y "user".
+
+    Pasa al siguiente proveedor SOLO ante ProviderUnavailable (incluido OutOfCredit). Los
+    demás errores salen tal cual, sin fallback (diseño §4): un error de configuración o un
+    bug tienen que verse, y un refusal no se le pasa a otro modelo. Si se acaba la cadena,
+    sale el error del último proveedor.
     """
     # Validar ANTES de llamar: un ticket vacío gastaría tokens en una respuesta inventada.
     if not ticket.strip():
         raise InvalidTicketError("El ticket está vacío.")
 
+    # El Router de M1L1 es una clase; acá alcanza con este bucle (diseño §3).
+    for i, make_provider in enumerate(chain):
+        # Cada proveedor se construye recién cuando le toca: si Claude responde, una key de
+        # NVIDIA que falta no corta la CLI (hallazgo 15 de la verificación).
+        # La construcción va fuera del try: si falla (hoy, solo con ConfigError, por una key que
+        # falta), el error sale tal cual, sin fallback.
+        provider = make_provider()
+        try:
+            return _triage_with(provider, ticket, prompt)
+        except ProviderUnavailable as error:
+            if i == len(chain) - 1:
+                raise  # no queda a quién pasarle el ticket: sale el error del último
+            # WARNING y no ERROR (M0L2, Logging): algo falló, pero el programa sigue.
+            log.warning("fallback: %s -> sigo con el siguiente proveedor de la cadena", error)
+
+
+def _triage_with(provider, ticket: str, prompt: dict) -> TriageResponse:
+    """Valida y reintenta con UN proveedor, hasta MAX_ATTEMPTS intentos.
+
+    El orden importa (diseño §3): los reintentos de contrato van acá adentro, y el fallback
+    afuera. Un JSON inválido se corrige pidiéndoselo de nuevo al mismo modelo; un proveedor
+    caído no se arregla insistiendo.
+    """
+    # Los mensajes se arman acá, y no en triage(): el reintento modifica messages[0], y así
+    # el siguiente proveedor de la cadena empieza con el prompt original, sin la corrección
+    # de un intento de otro modelo (hallazgo 11 de la verificación).
     messages = build_messages(prompt, ticket)
     base_system = messages[0]["content"]
     for attempt in range(1, MAX_ATTEMPTS + 1):
