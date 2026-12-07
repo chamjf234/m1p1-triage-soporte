@@ -38,7 +38,7 @@ Cubre:
 | Fase | Qué queda funcionando | Clases | Estado |
 |---|---|---|---|
 | 0 | Tu réplica de lo ya construido: contrato, prompt v1 y CLI con NVIDIA | M0L2, M1L1, M1L2, M1L3 | **En curso** (guía 0.1 lista) |
-| 1 | Claude (Haiku 5.5) como proveedor principal | M1L1, M0L1 | Plan listo |
+| 1 | Claude (Haiku 5.5) como proveedor principal | M1L1, M0L1 | **En curso** (tarea 1 lista) |
 | 2 | Contrato garantizado con los dos proveedores: JSON válido siempre, o un código de salida claro | M1L3, M1L1, M0L2 | Pendiente (se reescribe el plan viejo) |
 | 3 | Fallback de Claude a NVIDIA | M1L1 | Pendiente |
 | 4 | Métricas por llamada en `data/metrics.jsonl` | M1L1, M1L5 | Pendiente |
@@ -65,18 +65,19 @@ lleva plan aparte porque no se escribe código nuevo.
 | 0.2 | `prompts/v1.yaml` y `src/prompts.py` | M1L2 → System prompts y roles; Plantillas y versionado de prompts. M1L4 → Inyección directa (por qué el ticket va delimitado) | `docs/guias/0.2-prompt-versionado.md` |
 | 0.3 | `src/providers.py` (NVIDIA) y `src/main.py` | M1L1 → Familias de modelos y sus APIs; Sampling, temperatura y top-p; Rate limits y manejo de errores; Costo por token | `docs/guias/0.3-proveedor-y-cli.md` |
 
-Antes de la guía 0.3 se corrigen comentarios de `providers.py` y `main.py`:
+Había comentarios para corregir antes de la guía 0.3:
 
-- **El que dice "casi 6 veces el costo".** Lo que se multiplica casi por 6 son los tokens de
-  salida. El costo total sube unas 3 o 4 veces.
-- **Los que anuncian Gemini.** Pasan a anunciar Claude, que llega en la fase 1.
+- **En `providers.py`:** el que decía "casi 6 veces el costo" (se multiplican casi por 6 los
+  tokens de salida, y el costo total sube unas 3 o 4 veces) y los que anunciaban Gemini. Se
+  corrigieron en la fase 1, tarea 1.
+- **En `main.py`:** el que anuncia Gemini. Se corrige en la fase 1, tarea 2.
 
 ### Fase 1: Claude como proveedor principal
 
 Plan: [`docs/superpowers/plans/2026-12-06-fase-1-claude-principal.md`](docs/superpowers/plans/2026-12-06-fase-1-claude-principal.md).
 Tiene dos tareas:
 
-1. `AnthropicProvider`, con una spec sin API.
+1. `AnthropicProvider`, con una spec sin API. Guía: `docs/guias/1.1-proveedor-anthropic.md`.
 2. Claude por defecto en la CLI y la medición paga.
 
 `AnthropicProvider` va en `src/providers.py`, con el mismo `complete()` y el mismo `LLMResult` que
@@ -224,7 +225,7 @@ Antes de empezar hay que tomar la decisión 3.
 | 1 | En Windows, stdout hacia un pipe o un archivo sale en cp1252: corrompe las tildes, y un emoji tira la CLI | Fase 2, tarea 3 |
 | 2 | Un `LLM_PROVIDER` inválido termina en `KeyError` | Fase 2, tarea 3 |
 | 3 | Los errores de configuración y de API terminan en traceback | Fase 2, tareas 1 y 3 |
-| 4 | Comentario de costo inexacto en `providers.py` | Fase 0, antes de la guía 0.3 |
+| 4 | Comentario de costo inexacto en `providers.py` | Resuelto en la fase 1, tarea 1 |
 | 5 | stderr muestra "nvidia/nvidia/..." | Fase 2, tarea 2 |
 | 6 | El código exige Python 3.10+ y `requirements.txt` no fija versiones | Fase 8 |
 | 7 | `confidence` se satura en 0.95 | Pregunta para la sesión de dudas |

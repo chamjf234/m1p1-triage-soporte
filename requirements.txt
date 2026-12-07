@@ -1,7 +1,7 @@
 # Sin versiones fijas todavía: cuando funcione, congelalas con `pip freeze`.
 # Guardalo como UTF-8 (el de M1 quedó en UTF-16 por PowerShell y pip lo lee mal en otros sistemas).
+anthropic       # cliente para Claude (proveedor principal)
 openai          # cliente para NVIDIA (API compatible con OpenAI)
-google-genai    # cliente para Gemini
 pydantic        # contrato {answer, confidence, category, actions}
 python-dotenv   # carga .env
 pyyaml          # prompts versionados

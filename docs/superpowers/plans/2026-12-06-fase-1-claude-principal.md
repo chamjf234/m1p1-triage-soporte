@@ -110,7 +110,7 @@ USD 0,002 en total.
   entre proveedores; Setup: Hello World con múltiples proveedores.
 - M0L1 → Dependency Inversion Principle.
 
-- [ ] **Step 1: Escribir la spec `tests/check_providers.py`**
+- [x] **Step 1: Escribir la spec `tests/check_providers.py`**
 
 ```python
 """Especificación ejecutable de AnthropicProvider (src/providers.py), SIN llamar a la API.
@@ -225,7 +225,7 @@ print(f"\n{len(resultados) - fallas}/{len(resultados)} casos OK")
 sys.exit(1 if fallas else 0)
 ```
 
-- [ ] **Step 2: Correrla y ver que falla**
+- [x] **Step 2: Correrla y ver que falla**
 
 Run: `python -m tests.check_providers`
 
@@ -236,7 +236,7 @@ Todavía no existe lo que esta spec importa de src/providers.py:
   cannot import name 'AnthropicProvider' from 'src.providers' (...)
 ```
 
-- [ ] **Step 3: Cambiar Gemini por Anthropic en las dependencias e instalar**
+- [x] **Step 3: Cambiar Gemini por Anthropic en las dependencias e instalar**
 
 `requirements.txt` completo:
 
@@ -261,7 +261,7 @@ Run: `python -c "import anthropic; print(anthropic.__version__)"`
 Expected: `2.17.0` o más nuevo. Si la versión mayor no es 2, parar: este plan se verificó con la
 2.x.
 
-- [ ] **Step 4: Escribir `src/providers.py` (archivo completo)**
+- [x] **Step 4: Escribir `src/providers.py` (archivo completo)**
 
 Suma `AnthropicProvider`, cambia los docstrings que anunciaban Gemini y corrige el comentario del
 costo de NVIDIA (hallazgo 4 de la verificación).
@@ -449,19 +449,19 @@ class NvidiaProvider:
         )
 ```
 
-- [ ] **Step 5: Correr la spec**
+- [x] **Step 5: Correr la spec**
 
 Run: `python -m tests.check_providers`
 
 Expected: 15 líneas `OK` y `15/15 casos OK`, con exit 0.
 
-- [ ] **Step 6: Confirmar que el contrato no se tocó**
+- [x] **Step 6: Confirmar que el contrato no se tocó**
 
 Run: `python -m tests.check_schemas`
 
 Expected: `23/23 casos OK`.
 
-- [ ] **Step 7: Actualizar `.env.example` (completo)**
+- [x] **Step 7: Actualizar `.env.example` (completo)**
 
 ```text
 # Copiá este archivo a .env y completá los valores. .env nunca se sube a Git.
@@ -482,14 +482,17 @@ NVIDIA_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
 NVIDIA_REASONING_EFFORT=none
 ```
 
-- [ ] **Step 8: Marcar el hallazgo 4 como resuelto en `PLAN.md`**
+- [x] **Step 8: Marcar el hallazgo 4 como resuelto en `PLAN.md`**
 
 - En la tabla "Pendientes de la verificación del 2026-12-03", la fila 4 pasa a
   `Resuelto en la fase 1, tarea 1`.
-- En la sección "Fase 0", el párrafo "Antes de la guía 0.3 se corrigen comentarios…" pasa a:
-  `Esos comentarios (el del costo y los que anunciaban Gemini) ya se corrigieron en la fase 1, tarea 1.`
+- En la sección "Fase 0", el párrafo "Antes de la guía 0.3 se corrigen comentarios…" pasa a
+  decir que los de `providers.py` (el del costo y los que anunciaban Gemini) se corrigieron en
+  esta tarea. El de `main.py` que anuncia Gemini se corrige en la tarea 2, que es la que toca
+  ese archivo. *(Corregido al ejecutar: la versión original decía que todos se corregían en la
+  tarea 1.)*
 
-- [ ] **Step 9: Explicar el paso**
+- [x] **Step 9: Explicar el paso**
 
 Es el punto 4 del ciclo del `CLAUDE.md`. Se apoya en las secciones de Notion de arriba y en las
 diferencias con la clase. Decisiones a defender:
@@ -503,7 +506,7 @@ diferencias con la clase. Decisiones a defender:
 - **El cliente falso de la spec.** Qué prueba (nuestra traducción) y qué no (que la API real
   conteste: eso va en la tarea 2).
 
-- [ ] **Step 10: Escribir la guía `docs/guias/1.1-proveedor-anthropic.md`**
+- [x] **Step 10: Escribir la guía `docs/guias/1.1-proveedor-anthropic.md`**
 
 Los comandos se corren desde `M1P1-practica/`. La guía incluye:
 
@@ -519,14 +522,19 @@ Los comandos se corren desde `M1P1-practica/`. La guía incluye:
   - ¿Por qué el system no va dentro de `messages`?
   - ¿Qué no puede probar un cliente falso?
 
-- [ ] **Step 11: Esperar y proponer el commit**
+- [x] **Step 11: Esperar y proponer el commit**
 
 Se hace cuando lo apruebes.
 
 ```powershell
-git add tests/check_providers.py src/providers.py requirements.txt .env.example PLAN.md docs/guias/1.1-proveedor-anthropic.md
+git add tests/check_providers.py src/providers.py requirements.txt .env.example PLAN.md docs/guias/1.1-proveedor-anthropic.md docs/guias/0.1-entorno-y-contrato.md docs/superpowers/plans/2026-12-06-fase-1-claude-principal.md
 git commit -m "feat: agregar AnthropicProvider (Claude Haiku 5.5)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
+
+*(Corregido al ejecutar: se suman la guía 0.1 y este plan. La 0.1 copia el `.env.example` nuevo,
+que trae `LLM_PROVIDER=anthropic`. Con eso, el `main.py` de la 0.3, que solo conoce NVIDIA,
+terminaría en `KeyError`, así que la 0.1 ahora pide poner `nvidia`. También se borra su nota sobre
+`google-genai`. El plan, por la corrección del step 8 y por los checkboxes.)*
 
 ---
 
@@ -764,7 +772,10 @@ Los comandos se corren desde `M1P1-practica/`. La guía incluye:
 
 - **Orden de construcción:**
   1. Los 5 cambios de `main.py`.
-  2. Las 3 claves en tu `.env`, escritas a mano.
+  2. Tu `.env`, a mano: completas `ANTHROPIC_API_KEY` y vuelves `LLM_PROVIDER` a `anthropic`.
+     `ANTHROPIC_MODEL` y `ANTHROPIC_EFFORT` ya están, porque vinieron con la plantilla en la 0.1.
+     *(Corregido al ejecutar la tarea 1: la guía 0.1 copia la plantilla nueva y pide
+     `LLM_PROVIDER=nvidia` hasta esta guía.)*
   3. Los chequeos gratis del step 2.
   4. Una sola llamada paga, la del step 4. Medir las 6 corridas es opcional, para cuidar el
      crédito.
