@@ -3,7 +3,7 @@
 Servicio que clasifica tickets de soporte en texto libre y devuelve un JSON validado
 `{answer, confidence, category, actions}`.
 
-> Esqueleto: cada sección se completa a medida que la pieza funcione. Ver `PLAN.md`.
+> En desarrollo: cada sección se completa a medida que la pieza funciona.
 
 ## Setup
 
@@ -36,5 +36,3 @@ Servicio que clasifica tickets de soporte en texto libre y devuelve un JSON vali
 ## Decisiones técnicas y limitaciones
 
 ## Extra credit
-
-## Uso de IA en el desarrollo
