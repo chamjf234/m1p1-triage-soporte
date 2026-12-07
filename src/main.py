@@ -13,6 +13,10 @@ no está disponible, pasa al siguiente. --provider X usa solo X, sin fallback.
 stdout lleva SOLO el JSON, para que otro programa lo consuma con un pipe. Todo lo demás
 (una línea por llamada al modelo, reintentos, fallback y errores) va a stderr, con logging.
 
+Cada llamada al modelo suma además una línea a data/metrics.jsonl (src/metrics.py): tokens,
+latencia, costo y qué pasó en ella. Las de una ejecución comparten request_id. La variable
+METRICS_PATH cambia el archivo (las specs la usan para no tocar el registro real).
+
 Códigos de salida (diseño §4; la versión CLI de los códigos HTTP de M1L3):
     0  OK: el JSON del contrato está en stdout.
     1  Ningún proveedor de la cadena estuvo disponible (caído, saturado o sin conexión):
@@ -23,7 +27,6 @@ Códigos de salida (diseño §4; la versión CLI de los códigos HTTP de M1L3):
 Si hubo fallback, el código es el del último error.
 
 Pendiente:
-    fase 4 -> registrar métricas en data/metrics.jsonl
     fase 7 -> guardrails de entrada y salida
 """
 import argparse
@@ -35,6 +38,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from src.metrics import recorder
 from src.prompts import available_versions, load_prompt
 from src.providers import (
     AnthropicProvider,
@@ -119,7 +123,11 @@ def main() -> int:
     # el primero que coincide. Con OutOfCredit abajo de ProviderUnavailable, saldría con 1
     # ("reintentar más tarde"), y esperar no carga crédito.
     try:
-        response = triage(args.ticket, chain, load_prompt(args.prompt))
+        prompt = load_prompt(args.prompt)
+        # Un recorder por ejecución: todas sus líneas de métricas comparten request_id. La
+        # versión es la que eligió --prompt, el nombre del archivo: no depende de que alguien
+        # se acuerde de actualizar el campo version del YAML.
+        response = triage(args.ticket, chain, prompt, recorder(args.prompt, prompt))
     except OutOfCredit as error:
         # Prefijo fijo: con un 402, NVIDIA solo dice "Error code: 402". main() ya sabe la causa
         # (sin crédito o tope de gasto) y la dice, en vez de depender del texto del proveedor.

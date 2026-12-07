@@ -1,9 +1,12 @@
 """Spec de la CLI (src/main.py) vista desde afuera, como la usaría otro programa.
 
-Corre la CLI en un subproceso y revisa lo que ve quien la llama: código de salida, stdout
-y stderr. Cuesta una llamada paga a Claude por corrida (~USD 0,0003, el camino feliz con
-la cadena). El resto es gratis: NVIDIA no cobra, y la key falsa, el modelo inexistente y el
-servidor inalcanzable fallan antes de que el modelo genere nada.
+Corre la CLI en un subproceso y revisa lo que ve quien la llama: código de salida, stdout,
+stderr y las líneas de métricas. Cuesta una llamada paga a Claude por corrida (~USD 0,0003, el
+camino feliz con la cadena). El resto es gratis: NVIDIA no cobra, y la key falsa, el modelo
+inexistente y el servidor inalcanzable fallan antes de que el modelo genere nada.
+
+Las métricas de cada corrida van a un archivo temporal (METRICS_PATH): la spec nunca escribe
+en el data/metrics.jsonl de verdad.
 
 Tarda unos 2 minutos y medio: cada corrida de la CLI paga ~7,6 s de importar los dos SDK, y
 las dos con Claude inalcanzable esperan además los reintentos de su SDK.
@@ -11,13 +14,28 @@ las dos con Claude inalcanzable esperan además los reintentos de su SDK.
 Correr desde la carpeta M1P1 (con el .venv activado):
     python -m tests.check_cli
 """
+import atexit
+import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+# Antes de importar src: aunque un metrics.py leyera METRICS_PATH al importarse, este proceso
+# nunca apuntaría al data/metrics.jsonl de verdad (lo mismo hace check_metrics). atexit borra
+# el directorio también si la spec se corta con una excepción.
+TMP = Path(tempfile.mkdtemp(prefix="check_cli_"))
+os.environ["METRICS_PATH"] = str(TMP / "en_proceso.jsonl")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 
 from pydantic import ValidationError
 
+from src.metrics import cost_usd, prompt_hash
+from src.prompts import load_prompt
 from src.providers import LLMResult, OutOfCredit, ProviderUnavailable
 from src.schemas import TriageResponse
 
@@ -25,6 +43,9 @@ from src.schemas import TriageResponse
 # herramientas de Claude) los traen puestos y esconden el problema de codificación de
 # Windows (hallazgo 1 de la verificación).
 ENV_BASE = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+# El registro real se sube a un repo público: la spec lo compara al final, byte a byte.
+REGISTRO = Path(__file__).resolve().parent.parent / "data" / "metrics.jsonl"
+REGISTRO_ANTES = REGISTRO.read_bytes() if REGISTRO.exists() else None
 
 resultados = []  # lista de (nombre_del_caso, paso_bien: bool)
 
@@ -33,14 +54,28 @@ def check(nombre, ok, detalle=b""):
     resultados.append((nombre if ok else f"{nombre}  -> {detalle[-300:]!r}", bool(ok)))
 
 
+def leer(path):
+    """Las líneas de un metrics.jsonl, ya parseadas (ninguna si el archivo no existe)."""
+    if not path.exists():
+        return []
+    return [json.loads(linea) for linea in path.read_text(encoding="utf-8").splitlines()]
+
+
 def run(*args, **env):
-    """Corre la CLI con estos argumentos y variables de entorno extra; devuelve bytes crudos."""
-    return subprocess.run(
+    """Corre la CLI con estos argumentos y variables de entorno extra; devuelve bytes crudos.
+
+    Cada corrida escribe sus métricas en un archivo temporal nuevo, y sus líneas quedan en
+    r.metrics (un atributo que le agregamos al resultado de subprocess.run).
+    """
+    path = TMP / f"{uuid.uuid4().hex}.jsonl"
+    r = subprocess.run(
         [sys.executable, "-m", "src.main", *args],
-        env={**ENV_BASE, **env},
+        env={**ENV_BASE, "METRICS_PATH": str(path), **env},
         capture_output=True,
         timeout=180,
     )
+    r.metrics = leer(path)
+    return r
 
 
 def falla_limpio(nombre, r, codigo, motivo):
@@ -56,6 +91,8 @@ def falla_limpio(nombre, r, codigo, motivo):
     check(f"{nombre} -> sin traceback", b"Traceback" not in r.stderr, r.stderr)
     check(f"{nombre} -> stderr dice {motivo.decode()!r}", motivo in r.stderr, r.stderr)
 
+
+metricas = {}  # nombre del caso -> las líneas de métricas que escribió esa corrida (sección 5)
 
 # 1. Camino feliz. El ticket lleva tildes y un emoji a propósito.
 #    - "cadena": anthropic,nvidia SIN key de NVIDIA. Responde Claude, y NVIDIA ni se
@@ -75,6 +112,7 @@ for provider, args, env in [
     except ValidationError as error:
         check(f"{provider} -> cumple el contrato", False, str(error).encode())
     check(f"{provider} -> stderr registra la llamada", b"tokens in=" in r.stderr, r.stderr)
+    metricas[provider] = r.metrics
 check("nvidia -> stderr sin 'nvidia/nvidia/'", b"nvidia/nvidia/" not in r.stderr, r.stderr)
 
 # 2. Errores que se detectan ANTES de llamar al modelo -> exit 2. Los motivos van en ASCII:
@@ -106,7 +144,10 @@ falla_limpio(
 r = run("hola", "--provider", "anthropic", ANTHROPIC_API_KEY="sk-ant-falsa")
 falla_limpio("key inválida", r, 2, b"401")
 check("key inválida -> stderr sin 'HTTP Request' (la librería HTTP queda en WARNING)", b"HTTP Request" not in r.stderr, r.stderr)
-falla_limpio("modelo inexistente", run("hola", "--provider", "anthropic", ANTHROPIC_MODEL="claude-no-existe"), 2, b"404")
+metricas["key inválida"] = r.metrics
+r = run("hola", "--provider", "anthropic", ANTHROPIC_MODEL="claude-no-existe")
+falla_limpio("modelo inexistente", r, 2, b"404")
+metricas["modelo inexistente"] = r.metrics
 # En 127.0.0.1:9 no escucha nadie. El SDK reintenta 2 veces con backoff (~8 s en Windows) y
 # se rinde. Su aviso de reintento en stderr prueba dos cosas: que reintentó, y que el
 # logging de main.py deja ver los avisos INFO del SDK.
@@ -119,6 +160,7 @@ check("proveedor inalcanzable -> stderr dice 'ERROR anthropic: Connection'", b"E
 # --provider deja la cadena en un solo proveedor: aunque NVIDIA esté en LLM_PROVIDERS, no
 # hay fallback (diseño §5). Las evals lo necesitan: no pueden mezclar dos modelos (D4).
 check("proveedor inalcanzable con --provider -> sin fallback a NVIDIA", b"fallback" not in r.stderr, r.stderr)
+metricas["inalcanzable"] = r.metrics
 # El fallback real, gratis: con la cadena, el mismo Claude inalcanzable pasa a NVIDIA, que
 # no cobra. Recién cuando el SDK de anthropic se rinde, después de sus reintentos.
 r = run("No puedo entrar a mi cuenta", LLM_PROVIDERS="anthropic,nvidia", ANTHROPIC_BASE_URL="http://127.0.0.1:9")
@@ -126,6 +168,7 @@ check("fallback real -> exit 0", r.returncode == 0, r.stderr)
 check("fallback real -> stderr avisa el fallback", b"WARNING fallback: anthropic" in r.stderr, r.stderr)
 # Claude en 127.0.0.1:9 nunca llega a registrar un intento: esa línea solo puede venir de NVIDIA.
 check("fallback real -> respondió NVIDIA", b"intento 1/3 |" in r.stderr, r.stderr)
+metricas["fallback real"] = r.metrics
 
 # 4. Lo que no se puede provocar de verdad: un refusal, un contrato incumplido 3 veces, un
 #    proveedor sin crédito y los errores de una cadena.
@@ -141,6 +184,9 @@ logging.disable(logging.CRITICAL)  # los log.error de main() ensuciarían el rep
 # Sin keys: si un main.py roto construyera un proveedor real, fallaría al construirse en vez
 # de gastar una llamada.
 os.environ["ANTHROPIC_API_KEY"] = os.environ["NVIDIA_API_KEY"] = ""
+# Las métricas de esta sección, también a un archivo temporal.
+SECCION_4 = TMP / "seccion4.jsonl"
+os.environ["METRICS_PATH"] = str(SECCION_4)
 
 
 def codigo_con(texto, finish):
@@ -242,6 +288,81 @@ resultado = codigo_con_cadena(OutOfCredit("sin crédito"), ProviderUnavailable("
 check("cadena: sin crédito y después caído -> exit 1 (el del último)", resultado == 1, repr(resultado).encode())
 resultado = codigo_con_cadena(ProviderUnavailable("caído"), OutOfCredit("sin crédito"))
 check("cadena: caído y después sin crédito -> exit 2 (el del último)", resultado == 2, repr(resultado).encode())
+# Las 6 ejecuciones de main() de esta sección escribieron 1, 3, 1, 1, 2 y 2 líneas. Corren en el
+# mismo proceso, pero cada una es una ejecución distinta: no pueden compartir request_id.
+lineas = leer(SECCION_4)
+check("sección 4: 6 main() en el mismo proceso -> 10 líneas y 6 request_id distintos",
+      len(lineas) == 10 and len({linea.get("request_id") for linea in lineas}) == 6,
+      repr([(str(linea.get("request_id"))[:6], linea.get("error")) for linea in lineas]).encode())
+# La versión es la de --prompt, y el hash el de ESE prompt. El YAML de prueba dice "version: v1"
+# a propósito: es una copia de v1.yaml que nadie actualizó.
+import src.prompts
+
+(TMP / "prompts").mkdir()
+(TMP / "prompts" / "v7.yaml").write_text('version: v1\nsystem: "Otro system."\nuser: "{ticket}"\n', encoding="utf-8")
+os.environ["METRICS_PATH"] = str(TMP / "version.jsonl")
+carpeta, src.prompts.PROMPTS_DIR = src.prompts.PROMPTS_DIR, TMP / "prompts"
+cli.PROVIDERS["falso"] = proveedor_que_levanta(ProviderUnavailable("caído"))
+sys.argv = ["src.main", "hola", "--provider", "falso", "--prompt", "v7"]
+try:
+    cli.main()
+except (Exception, SystemExit):
+    pass  # el código de salida ya lo prueban los casos de arriba: acá importa la línea
+finally:
+    src.prompts.PROMPTS_DIR = carpeta
+version = leer(TMP / "version.jsonl")
+check("--prompt v7 -> la línea dice v7 y el hash de ese prompt, no el version del YAML",
+      [(linea.get("prompt_version"), linea.get("prompt_hash")) for linea in version]
+      == [("v7", prompt_hash({"system": "Otro system.", "user": "{ticket}"}))], repr(version).encode())
+
+
+# 5. Métricas (fase 4): una línea por llamada al LLM, en el archivo de cada corrida de arriba.
+claude, nvidia = metricas["cadena"], metricas["nvidia"]
+usada = claude[-1] if claude else {}  # la última llamada es la que respondió (antes pudo haber reintentos)
+# Escritas a mano, como en check_metrics: compararlas con FIELDS no notaría que alguien sacó
+# "model" o un token de FIELDS, y sin ellos el costo deja de poder rehacerse.
+COLUMNAS = ["timestamp", "request_id", "prompt_version", "prompt_hash", "provider", "model", "attempt",
+            "fallback_from", "finish", "error", "prompt_tokens", "completion_tokens", "total_tokens",
+            "latency_s", "cost_usd"]
+check("cadena -> cada línea tiene las 15 columnas, en orden",
+      bool(claude) and all(list(linea) == COLUMNAS for linea in claude), repr(claude).encode())
+check("cadena -> la llamada que respondió es de anthropic, sin error y con finish stop",
+      (usada.get("provider"), usada.get("error"), usada.get("finish")) == ("anthropic", None, "stop"), repr(usada).encode())
+check("cadena -> todas sus líneas comparten request_id", len({linea.get("request_id") for linea in claude}) == 1, repr(claude).encode())
+check("cadena -> prompt_version v1 y el prompt_hash de prompts/v1.yaml",
+      (usada.get("prompt_version"), usada.get("prompt_hash")) == ("v1", prompt_hash(load_prompt("v1"))), repr(usada).encode())
+tokens = (usada.get("prompt_tokens"), usada.get("completion_tokens"))
+check("cadena -> total_tokens = prompt_tokens + completion_tokens",
+      None not in tokens and usada.get("total_tokens") == sum(tokens), repr(usada).encode())
+check("cadena -> cost_usd > 0, el de la fórmula con la tabla de precios",
+      bool(usada.get("cost_usd")) and usada.get("cost_usd") == cost_usd(usada.get("model"), *tokens), repr(usada).encode())
+check("nvidia -> cost_usd 0.0 (tier gratuito), no null", [linea.get("cost_usd") for linea in nvidia[-1:]] == [0.0], repr(nvidia).encode())
+check("cadena y nvidia -> dos ejecuciones, dos request_id distintos",
+      bool(claude and nvidia) and claude[0].get("request_id") != nvidia[0].get("request_id"), repr((claude, nvidia)).encode())
+check("key inválida -> 1 línea con error ConfigError, sin tokens ni costo",
+      [(linea.get("error"), linea.get("prompt_tokens"), linea.get("cost_usd")) for linea in metricas["key inválida"]]
+      == [("ConfigError", None, None)], repr(metricas["key inválida"]).encode())
+# El SDK de Anthropic deja la key en los headers de la causa del error (hallazgo 13). Del error,
+# la línea guarda solo el tipo: la key falsa de esta corrida no puede aparecer.
+check("key inválida -> la línea no trae la key (hallazgo 13)",
+      len(metricas["key inválida"]) == 1 and "sk-ant-falsa" not in json.dumps(metricas["key inválida"]))
+check("modelo inexistente -> 1 línea con error ProviderError y el modelo pedido",
+      [(linea.get("error"), linea.get("model")) for linea in metricas["modelo inexistente"]] == [("ProviderError", "claude-no-existe")],
+      repr(metricas["modelo inexistente"]).encode())
+# Una llamada que falla también tarda: su latencia incluye los reintentos del SDK.
+check("proveedor inalcanzable -> 1 línea ProviderUnavailable, con más de 1 s de latencia",
+      [linea.get("error") for linea in metricas["inalcanzable"]] == ["ProviderUnavailable"]
+      and (metricas["inalcanzable"][0].get("latency_s") or 0) > 1, repr(metricas["inalcanzable"]).encode())
+# Lo que la fase 3 no dejaba ver: qué proveedor respondió, y de cuál vino el fallback.
+fallback = metricas["fallback real"]
+check("fallback real -> 2 líneas: anthropic cayó y nvidia respondió",
+      [(linea.get("provider"), linea.get("error")) for linea in fallback] == [("anthropic", "ProviderUnavailable"), ("nvidia", None)],
+      repr(fallback).encode())
+check("fallback real -> la de nvidia dice fallback_from anthropic, y comparten request_id",
+      [linea.get("fallback_from") for linea in fallback] == [None, "anthropic"] and len({linea.get("request_id") for linea in fallback}) == 1,
+      repr(fallback).encode())
+check("la spec no tocó data/metrics.jsonl (el registro real)",
+      (REGISTRO.read_bytes() if REGISTRO.exists() else None) == REGISTRO_ANTES)
 
 
 # ---------- Reporte ----------
