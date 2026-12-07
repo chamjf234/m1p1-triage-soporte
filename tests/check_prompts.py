@@ -13,9 +13,11 @@ su hash tiene que ser el de sus corridas en evals/results/).
 Y lo propio de cada versión de la fase 6:
 - v0, la línea base: es v1 sin el contexto de negocio, y nada más (lo que va antes de la tarea solo se
   revisa para que no diga Nubbix ni copie una viñeta de v1).
-- v2: sus ejemplos son tickets de dev, textuales y con su categoría del dataset (fila 7 del repaso);
-  conserva las reglas de seguridad de v1; y describe los campos en prosa, sin la línea de sintaxis JSON
-  ni llaves (fila 10).
+- v2 y v3: sus ejemplos son tickets de dev, textuales y con su categoría del dataset (fila 7 del
+  repaso); conservan las reglas de seguridad de v1; y describen los campos en prosa, sin la línea de
+  sintaxis JSON ni llaves (fila 10).
+- v3: es v2 más el ejemplo de EV-024, y nada más. Así, lo que cambia entre las dos se puede atribuir. Lo que
+  dice la explicación del ejemplo no se revisa acá: se revisa a mano, y desde que v3 se mide la cubre el hash.
 
 No llama a ninguna API. Correr desde la carpeta M1P1 (con el .venv activado):
     python -m tests.check_prompts
@@ -23,6 +25,7 @@ No llama a ninguna API. Correr desde la carpeta M1P1 (con el .venv activado):
 import json
 import re
 import sys
+from difflib import SequenceMatcher
 
 from evals.dataset import load_dataset
 from src.metrics import prompt_hash
@@ -48,7 +51,7 @@ def es_prompt(prompt):
 
 
 versiones = available_versions()
-check("existen v0, v1 y v2", {"v0", "v1", "v2"} <= set(versiones), versiones)
+check("existen v0, v1, v2 y v3", {"v0", "v1", "v2", "v3"} <= set(versiones), versiones)
 
 prompts = {}
 for version in versiones:
@@ -127,36 +130,60 @@ else:
     check(CONTEXTO, False, "falta v0 o v1")
     check(CONSERVA, False, "falta v0 o v1")
 
-# ---------- v2: la política, los ejemplos de dev y los campos en prosa (decisión de la fase 6) ----------
-v2 = prompts.get("v2")
-EJEMPLOS = "v2 trae ejemplos, y todos son tickets de dev, textuales y con su categoría del dataset (fila 7 del repaso)"
-SEGURIDAD = "v2 conserva textuales las reglas de seguridad de v1"
-PROSA = "v2 describe los campos en prosa, sin la línea de sintaxis JSON de v1 (fila 10 del repaso)"
-if es_prompt(v2) and es_prompt(v1):
-    s1, s2 = normalizar(v1["system"]), normalizar(v2["system"])
-    try:
-        dev = {normalizar(caso.ticket): caso.expected_category for caso in load_dataset() if caso.split == "dev"}
-    except Exception as error:  # un dataset roto lo reporta check_dataset; acá, sin dev no hay contra qué comparar
-        dev = {}
-        check("el dataset carga, para leer los tickets de dev", False, f"{type(error).__name__}: {error}")
+# ---------- v2 y v3: la política, los ejemplos de dev y los campos en prosa (decisiones de la fase 6) ----------
+try:
+    casos = load_dataset()
+    dev = {normalizar(caso.ticket): caso.expected_category for caso in casos if caso.split == "dev"}
+    ev024 = next((caso.ticket for caso in casos if caso.id == "EV-024"), None)  # el ejemplo que suma v3
+except Exception as error:  # un dataset roto lo reporta check_dataset; acá, sin dev no hay contra qué comparar
+    dev, ev024 = {}, None
+    check("el dataset carga, para leer los tickets de dev", False, f"{type(error).__name__}: {error}")
+for version in ("v2", "v3"):
+    prompt = prompts.get(version)
+    nombres = (f"{version} trae ejemplos, y todos son tickets de dev, textuales y con su categoría del dataset (fila 7 del repaso)",
+               f"{version} conserva textuales las reglas de seguridad de v1",
+               f"{version} describe los campos en prosa, sin la línea de sintaxis JSON de v1 (fila 10 del repaso)")
+    if not (es_prompt(prompt) and es_prompt(v1)):
+        for nombre in nombres:
+            check(nombre, False, f"falta v1 o {version}")
+        continue
+    s1, s = normalizar(v1["system"]), normalizar(prompt["system"])
     # Cada ejemplo es 'Ticket: "..."', con el ticket textual entre comillas dobles, y después 'Categoría: <la del
     # dataset>.'. [^"] también toma un salto de línea: un ticket que el YAML cortó en dos renglones se revisa igual.
-    ejemplos = [(normalizar(t), c) for t, c in re.findall(r'Ticket: "([^"]+)"\s+Categoría: (\w+)', v2["system"])]
+    ejemplos = [(normalizar(t), c) for t, c in re.findall(r'Ticket: "([^"]+)"\s+Categoría: (\w+)', prompt["system"])]
     malos = [f"{t[:40]}...: {c}, y el dataset dice {dev.get(t, 'que no es de dev')}" for t, c in ejemplos if dev.get(t) != c]
     # Un ejemplo que el regex no vio (otro formato, o sin su Categoría:) pasaría sin revisar: los rótulos se cuentan.
-    rotulos = {v2["system"].count('Ticket: "'), v2["system"].count("Categoría:")}
-    check(EJEMPLOS, bool(ejemplos) and not malos and rotulos == {len(ejemplos)},
+    rotulos = {prompt["system"].count('Ticket: "'), prompt["system"].count("Categoría:")}
+    check(nombres[0], bool(ejemplos) and not malos and rotulos == {len(ejemplos)},
           malos or f"{len(ejemplos)} ejemplos con Ticket y Categoría, y rótulos {sorted(rotulos)}")
     try:
         reglas = s1[s1.index("Reglas:"):s1.index("Responde SOLO")].strip()
     except ValueError:  # v1 cambió: sin sus marcas no hay contra qué comparar
         reglas = "v1 no tiene 'Reglas:' o 'Responde SOLO'"
-    check(SEGURIDAD, reglas in s2, reglas)
+    check(nombres[1], reglas in s, reglas)
     # Sin llaves: una línea de sintaxis reescrita ("responde con un JSON así: {...}") también se nota.
-    check(PROSA, "Responde SOLO" not in s2 and "{" not in s2)
+    check(nombres[2], "Responde SOLO" not in s and "{" not in s)
+
+# ---------- v3: v2 más el ejemplo de EV-024, y nada más (decisión de la tarea 3b) ----------
+SUMA = "v3 es v2 más el ejemplo de EV-024, y nada más: no cambia ni borra un renglón de v2, y suma solo ese par Ticket/Categoría"
+v2, v3 = prompts.get("v2"), prompts.get("v3")
+if es_prompt(v2) and es_prompt(v3):
+    # Renglón a renglón y tal cual: la sangría relativa y los renglones en blanco también los lee el modelo, y cambian
+    # el hash. (Volver a sangrar todo el bloque del YAML no cambia el system: eso no da falsos positivos.)
+    # SequenceMatcher dice qué renglones de v3 son los de v2 (equal) y cuáles se sumaron (insert); un renglón de v2
+    # cambiado o borrado aparece como replace o delete.
+    r2, r3 = v2["system"].splitlines(), v3["system"].splitlines()
+    cambios = [(op, r2[i1:i2], r3[j1:j2]) for op, i1, i2, j1, j2 in SequenceMatcher(None, r2, r3, autojunk=False).get_opcodes()
+               if op != "equal"]
+    sumados = [linea.strip() for op, _, nuevos in cambios if op == "insert" for linea in nuevos]
+    # Un solo ejemplo, y es EV-024: un solo cambio que atribuir, y dev conserva sus 6 casos que no son ejemplos.
+    es_ev024 = len(sumados) == 2 and sumados[0] == f'- Ticket: "{ev024}"' and sumados[1].startswith("Categoría:")
+    otros = [(op, viejos[:1], nuevos[:1]) for op, viejos, nuevos in cambios if op != "insert"]
+    # El detalle muestra solo lo que rompe la regla: el insert de EV-024 no gasta los 300 caracteres.
+    check(SUMA, es_ev024 and not otros and v3["user"] == v2["user"],
+          otros or ("el user de v3 no es el de v2" if es_ev024 else [linea[:70] for linea in sumados] or "v3 no suma ningún renglón"))
 else:
-    for nombre in (EJEMPLOS, SEGURIDAD, PROSA):
-        check(nombre, False, "falta v1 o v2")
+    check(SUMA, False, "falta v2 o v3")
 
 # ---------- Reporte ----------
 for nombre, ok in resultados:

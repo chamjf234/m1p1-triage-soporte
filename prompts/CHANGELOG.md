@@ -3,7 +3,19 @@
 Cada versión es un archivo nuevo en `prompts/`, y ninguna se edita después de medirla (M1L2 →
 Plantillas y versionado de prompts): `tests/check_prompts.py` falla si el texto de una versión ya no
 es el de sus corridas. Cada entrada dice qué cambió, por qué y qué se espera medir. El resultado se
-agrega cuando se corre el holdout. Las corridas están en `evals/results/`.
+agrega cuando se mide la versión. Las corridas están en `evals/results/`.
+
+## v3 (2026-12-07)
+
+- **Qué cambió respecto de v2:** un octavo ejemplo, EV-024 (dev). El cliente pide configurar un permiso, pregunta "¿se puede?" y de paso pregunta el precio. Su categoría es account. Va justo antes de EV-036, que trae el mismo "¿se puede…?" con la etiqueta contraria. Todo lo demás es v2 textual: `tests/check_prompts.py` revisa que v3 sea v2 más ese ejemplo y nada más. Lo que dice la explicación del ejemplo se revisa a mano.
+- **Por qué:**
+  - En la corrida de dev, v2 con Claude clasificó EV-024 como other, con confidence 0,6. Su respuesta hablaba de configurar permisos, pero sus acciones preguntaban si la función estaba en el plan. Eso sugiere que leyó el "¿se puede?" como el pedido de una función que el sistema no tiene, o de otro plan (reglas 3 y 8). v2 también trae EV-036 como ejemplo, con el mismo "¿Se puede…?" y la etiqueta other: puede haber pesado.
+  - v1 lo había acertado con los dos modelos.
+  - Es el método de M1L2 → Few-shot: un caso real donde el modelo se equivocó, corregido, como ejemplo. EV-024 es de dev, no del holdout.
+- **Qué se espera medir:**
+  - en dev, que los 6 casos que no son ejemplos sigan bien (v2 los acertó todos), en especial EV-034 ("¿Tienen una API pública…?", other), el más cerca del ejemplo nuevo. EV-024 ahora es ejemplo: acertarlo solo confirma que se lee;
+  - en el holdout, lo mismo que se esperaba de v2. v3 reemplaza a v2 en las corridas del holdout y en la decisión D6.
+- **Resultado:** pendiente de medir (tarea 4 de la fase 6).
 
 ## v2 (2026-12-07)
 
@@ -26,7 +38,7 @@ agrega cuando se corre el holdout. Las corridas están en `evals/results/`.
   - que no rompa casos que v1 acierta;
   - que resuelva los ambiguos de la regla 1 en las dos corridas;
   - cuánto más cuesta por los ~1.480 tokens de entrada extra. Estimado con 2,35 caracteres por token, medidos en las corridas de v1: USD 0,00040 por llamada, contra 0,00025 de v1.
-- **Resultado:** pendiente de medir (tarea 4 de la fase 6).
+- **Resultado:** en dev (2026-12-07), Claude dio 13/14 y NVIDIA 14/14. Claude falló EV-024, que v1 había acertado, así que v2 no se corre en el holdout: la reemplaza v3, que suma ese caso como ejemplo.
 
 ## v1 (2026-12-03)
 
