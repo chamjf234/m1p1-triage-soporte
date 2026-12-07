@@ -5,6 +5,29 @@ Plantillas y versionado de prompts): `tests/check_prompts.py` falla si el texto 
 es el de sus corridas. Cada entrada dice qué cambió, por qué y qué se espera medir. El resultado se
 agrega cuando se corre el holdout. Las corridas están en `evals/results/`.
 
+## v2 (2026-12-07)
+
+- **Qué cambió respecto de v1:**
+  - la política de etiquetado entera, en 11 reglas para los casos dudosos;
+  - siete ejemplos de dev, textuales, cada uno con la regla o la definición que lo resuelve:
+    - dos pares de contraste, con el mismo tema con y sin una falla del sistema: EV-002 y EV-045, y EV-023 y EV-046;
+    - un par de la regla 3, algo que dejó de andar contra una función que no existe: EV-013 y EV-036;
+    - un caso multi-tema: EV-025;
+  - cada campo de la respuesta, descrito en prosa, sin la línea de sintaxis JSON. La prosa dice que `actions` puede ir vacía, como permite el contrato.
+
+  Las dos reglas de seguridad de v1 quedan textuales.
+- **Por qué:**
+  - Los dos errores de v1 en el holdout (EV-018 y EV-019) son de la regla 1, que v1 no tiene.
+  - Va la política entera, y no solo esa regla, porque se escribió antes de medir: no depende de qué casos fallaron.
+  - Los ejemplos salen de dev (fila 7 del repaso) y muestran la ambigüedad real (M1L2 → Few-shot). En dev, v1 falló EV-036 y EV-046 con los dos modelos, y EV-013 con NVIDIA: los tres son ejemplos.
+  - La regla 2 dice en qué orden se aplica la política: primero se elige el tema que manda, y después ese tema se clasifica con las demás reglas. Si nada bloquea ni urge, manda lo que pide hacer o reclama, como en EV-024 (dev: pide un permiso y de paso pregunta el precio). La regla 1 aclara que un cobro de más o repetido no es una falla. Las aclaraciones salieron de la revisión, antes de medir: sin ellas, la regla 1 podía imponerse a la 2 en EV-003 (dev, un débito repetido que la política etiqueta billing), y un cobro de más como el de EV-001 (dev) podía leerse como una falla.
+  - Con structured output, la línea de sintaxis sobra. Además, NVIDIA no ve el schema: el prompt es lo único que le dice qué va en cada campo (fila 10 del repaso).
+- **Qué se espera medir:**
+  - que no rompa casos que v1 acierta;
+  - que resuelva los ambiguos de la regla 1 en las dos corridas;
+  - cuánto más cuesta por los ~1.480 tokens de entrada extra. Estimado con 2,35 caracteres por token, medidos en las corridas de v1: USD 0,00040 por llamada, contra 0,00025 de v1.
+- **Resultado:** pendiente de medir (tarea 4 de la fase 6).
+
 ## v1 (2026-12-03)
 
 - **Qué tiene:** el rol (soporte de nivel 1 de Nubbix), la tarea, una definición por categoría, dos

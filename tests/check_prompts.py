@@ -10,15 +10,21 @@ Para cada versión:
   (fila 10).
 Entre versiones: no hay dos con el mismo texto, y ninguna versión ya medida cambió de texto (M1L2:
 su hash tiene que ser el de sus corridas en evals/results/).
-Y lo propio de v0, la línea base de la fase 6: es v1 sin el contexto de negocio, y nada más (lo que va
-antes de la tarea solo se revisa para que no diga Nubbix ni copie una viñeta de v1).
+Y lo propio de cada versión de la fase 6:
+- v0, la línea base: es v1 sin el contexto de negocio, y nada más (lo que va antes de la tarea solo se
+  revisa para que no diga Nubbix ni copie una viñeta de v1).
+- v2: sus ejemplos son tickets de dev, textuales y con su categoría del dataset (fila 7 del repaso);
+  conserva las reglas de seguridad de v1; y describe los campos en prosa, sin la línea de sintaxis JSON
+  ni llaves (fila 10).
 
 No llama a ninguna API. Correr desde la carpeta M1P1 (con el .venv activado):
     python -m tests.check_prompts
 """
 import json
+import re
 import sys
 
+from evals.dataset import load_dataset
 from src.metrics import prompt_hash
 from src.prompts import PROMPTS_DIR, available_versions, build_messages, load_prompt
 from src.schemas import CATEGORIES, TriageResponse
@@ -42,7 +48,7 @@ def es_prompt(prompt):
 
 
 versiones = available_versions()
-check("existen v0 y v1", {"v0", "v1"} <= set(versiones), versiones)
+check("existen v0, v1 y v2", {"v0", "v1", "v2"} <= set(versiones), versiones)
 
 prompts = {}
 for version in versiones:
@@ -120,6 +126,37 @@ if es_prompt(v0) and es_prompt(v1):
 else:
     check(CONTEXTO, False, "falta v0 o v1")
     check(CONSERVA, False, "falta v0 o v1")
+
+# ---------- v2: la política, los ejemplos de dev y los campos en prosa (decisión de la fase 6) ----------
+v2 = prompts.get("v2")
+EJEMPLOS = "v2 trae ejemplos, y todos son tickets de dev, textuales y con su categoría del dataset (fila 7 del repaso)"
+SEGURIDAD = "v2 conserva textuales las reglas de seguridad de v1"
+PROSA = "v2 describe los campos en prosa, sin la línea de sintaxis JSON de v1 (fila 10 del repaso)"
+if es_prompt(v2) and es_prompt(v1):
+    s1, s2 = normalizar(v1["system"]), normalizar(v2["system"])
+    try:
+        dev = {normalizar(caso.ticket): caso.expected_category for caso in load_dataset() if caso.split == "dev"}
+    except Exception as error:  # un dataset roto lo reporta check_dataset; acá, sin dev no hay contra qué comparar
+        dev = {}
+        check("el dataset carga, para leer los tickets de dev", False, f"{type(error).__name__}: {error}")
+    # Cada ejemplo es 'Ticket: "..."', con el ticket textual entre comillas dobles, y después 'Categoría: <la del
+    # dataset>.'. [^"] también toma un salto de línea: un ticket que el YAML cortó en dos renglones se revisa igual.
+    ejemplos = [(normalizar(t), c) for t, c in re.findall(r'Ticket: "([^"]+)"\s+Categoría: (\w+)', v2["system"])]
+    malos = [f"{t[:40]}...: {c}, y el dataset dice {dev.get(t, 'que no es de dev')}" for t, c in ejemplos if dev.get(t) != c]
+    # Un ejemplo que el regex no vio (otro formato, o sin su Categoría:) pasaría sin revisar: los rótulos se cuentan.
+    rotulos = {v2["system"].count('Ticket: "'), v2["system"].count("Categoría:")}
+    check(EJEMPLOS, bool(ejemplos) and not malos and rotulos == {len(ejemplos)},
+          malos or f"{len(ejemplos)} ejemplos con Ticket y Categoría, y rótulos {sorted(rotulos)}")
+    try:
+        reglas = s1[s1.index("Reglas:"):s1.index("Responde SOLO")].strip()
+    except ValueError:  # v1 cambió: sin sus marcas no hay contra qué comparar
+        reglas = "v1 no tiene 'Reglas:' o 'Responde SOLO'"
+    check(SEGURIDAD, reglas in s2, reglas)
+    # Sin llaves: una línea de sintaxis reescrita ("responde con un JSON así: {...}") también se nota.
+    check(PROSA, "Responde SOLO" not in s2 and "{" not in s2)
+else:
+    for nombre in (EJEMPLOS, SEGURIDAD, PROSA):
+        check(nombre, False, "falta v1 o v2")
 
 # ---------- Reporte ----------
 for nombre, ok in resultados:
