@@ -1,5 +1,15 @@
 # Fase 1: contrato garantizado. Implementation Plan
 
+> **Reemplazado el 2026-12-06. No ejecutar tal cual.** Claude pasó a ser el proveedor principal
+> (ver `docs/superpowers/specs/2026-12-06-claude-principal-design.md`). Este contrato ahora es la
+> **fase 2**, y su plan se reescribe para los dos proveedores cuando le toque. Se reutilizan de
+> acá las tareas, las specs y `MAX_ATTEMPTS = 3`. Cambian tres cosas:
+>
+> - Claude pide structured output con `output_config`.
+> - Los errores se separan en transitorios y permanentes, y hay un código de salida 3 para el
+>   refusal.
+> - Las menciones a Gemini dejan de aplicar.
+
 > **Para quien ejecute:** este plan se ejecuta en la sesión principal, una tarea por turno y sin
 > subagentes, con el ciclo del `CLAUDE.md` de `AI Engineer Henry/`:
 > 1. Implementar y verificar.
