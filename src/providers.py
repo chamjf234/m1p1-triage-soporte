@@ -17,7 +17,44 @@ import time
 from dataclasses import dataclass
 
 import anthropic
+import openai
 from openai import OpenAI
+
+
+class ProviderUnavailable(Exception):
+    """El proveedor no puede atender AHORA: sin conexión, timeout, 408, 409, 429 o 5xx, y
+    su SDK ya se rindió (reintentó con backoff, o la API le indicó no reintentar o esperar
+    demasiado). Es transitorio: más tarde puede andar, y en la fase 3 se prueba el siguiente
+    proveedor. main.py sale con código 1."""
+
+
+class ConfigError(Exception):
+    """Falta configuración en .env, o la API rechazó la key (401 o 403). Hay que corregir
+    algo: ni reintentar ni cambiar de proveedor lo arregla. main.py sale con código 2."""
+
+
+class ProviderError(Exception):
+    """La API rechazó el pedido (400, 404, 413, 422...): la request está mal armada (un bug
+    nuestro) o pide algo que no existe, como un modelo mal escrito en .env. Otro proveedor
+    tampoco lo arreglaría. main.py sale con código 2."""
+
+
+def _translate(error: Exception, provider: str) -> Exception:
+    """Traduce un error de cualquiera de los dos SDKs a uno nuestro (diseño §4).
+
+    Sirve para los dos porque comparten la forma: un error HTTP trae status_code, y uno de
+    conexión o de timeout no trae ninguno. Así main.py atrapa nuestras 3 clases y no
+    depende de anthropic ni de openai.
+    """
+    status = getattr(error, "status_code", None)
+    message = f"{provider}: {error}"
+    # Son los mismos casos que reintentan los dos SDKs: si el error llegó hasta acá, el SDK
+    # ya se rindió.
+    if status is None or status in (408, 409, 429) or status >= 500:
+        return ProviderUnavailable(message)
+    if status in (401, 403):
+        return ConfigError(message)
+    return ProviderError(message)
 
 
 @dataclass
@@ -71,7 +108,7 @@ class AnthropicProvider:
         # Fallar al construir el cliente, con un mensaje claro, es mejor que recibir un
         # 401 confuso en la primera llamada.
         if not api_key or not self.model:
-            raise RuntimeError("Faltan ANTHROPIC_API_KEY o ANTHROPIC_MODEL en .env (ver .env.example)")
+            raise ConfigError("Faltan ANTHROPIC_API_KEY o ANTHROPIC_MODEL en .env (ver .env.example)")
 
         # api_key explícita: sin ella el SDK busca credenciales por su cuenta (la variable
         # de entorno u otros logins). Pasarla deja claro que sale de .env, como en NVIDIA.
@@ -119,7 +156,13 @@ class AnthropicProvider:
         kwargs["output_config"] = output_config
 
         start = time.perf_counter()
-        response = self.client.messages.create(**kwargs)
+        try:
+            response = self.client.messages.create(**kwargs)
+        except anthropic.APIError as error:
+            # "from error" marca al error del SDK como la causa directa (__cause__). Sin "from",
+            # Python igual lo encadena (__context__), pero el traceback diría "During handling...
+            # another exception occurred", como si el except hubiera fallado.
+            raise _translate(error, self.name) from error
         latency = time.perf_counter() - start
 
         return LLMResult(
@@ -163,10 +206,10 @@ class NvidiaProvider:
         # Fallar al construir el cliente, con un mensaje claro, es mejor que recibir un
         # 401 confuso en la primera llamada.
         if not api_key or not self.model:
-            raise RuntimeError("Faltan NVIDIA_API_KEY o NVIDIA_MODEL en .env (ver .env.example)")
+            raise ConfigError("Faltan NVIDIA_API_KEY o NVIDIA_MODEL en .env (ver .env.example)")
 
         # max_retries: el SDK de openai YA trae reintentos con backoff exponencial para
-        # errores transitorios (conexión, 408, 429 rate limit, 5xx) y respeta el header
+        # errores transitorios (conexión, 408, 409, 429 rate limit, 5xx) y respeta el header
         # Retry-After. Es lo que vimos en M1L1, ya implementado; no lo reescribimos.
         # Subimos de 2 (el default) a 3 porque el tier gratuito de NVIDIA limita seguido.
         # timeout: sin él, una llamada colgada bloquearía la CLI indefinidamente.
@@ -177,35 +220,39 @@ class NvidiaProvider:
         # perf_counter y no time.time(): es un reloj monotónico pensado para medir
         # duraciones (time.time puede saltar si el sistema ajusta la hora).
         start = time.perf_counter()
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            # temperature=0: en clasificación queremos la respuesta MÁS probable, no
-            # variedad (M1L1, sampling). Además hace los evals más reproducibles: la
-            # misma entrada da (casi siempre) la misma salida.
-            temperature=0,
-            # Techo de tokens de salida: controla el costo y corta respuestas que se van
-            # por las ramas. Nuestro JSON ocupa ~150 tokens; 600 deja margen sin regalar.
-            # Si el modelo se queda corto, el JSON sale truncado (finish="length") y
-            # triage.py reintenta pidiendo una respuesta más breve.
-            max_tokens=600,
-            # Parámetro estándar de la API de OpenAI. Probamos tres formas de apagar el
-            # razonamiento y las tres funcionan; elegimos esta porque no depende del
-            # chat template de NVIDIA (chat_template_kwargs). Escribir "/no_think" en
-            # el prompt NO funcionó en este modelo.
-            reasoning_effort=self.reasoning_effort,
-            # Structured output (M1L3, JSON Schema y modo JSON): NVIDIA restringe la
-            # generación al schema token por token, y acepta el de Pydantic tal cual.
-            # Medido el 2026-12-04: con un system prompt que pedía un poema, igual
-            # devolvió el JSON del contrato. Alternativas medidas: {"type":
-            # "json_object"} solo garantiza JSON válido, no los campos; tool calling
-            # también restringe, pero cuesta 762 tokens de entrada contra 334.
-            # "strict": True no cambió nada en NVIDIA, así que no lo pasamos.
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": "triage", "schema": schema},
-            },
-        )
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                # temperature=0: en clasificación queremos la respuesta MÁS probable, no
+                # variedad (M1L1, sampling). Además hace los evals más reproducibles: la
+                # misma entrada da (casi siempre) la misma salida.
+                temperature=0,
+                # Techo de tokens de salida: controla el costo y corta respuestas que se van
+                # por las ramas. Nuestro JSON ocupa ~150 tokens; 600 deja margen sin regalar.
+                # Si el modelo se queda corto, el JSON sale truncado (finish="length") y
+                # triage.py reintenta pidiendo una respuesta más breve.
+                max_tokens=600,
+                # Parámetro estándar de la API de OpenAI. Probamos tres formas de apagar el
+                # razonamiento y las tres funcionan; elegimos esta porque no depende del
+                # chat template de NVIDIA (chat_template_kwargs). Escribir "/no_think" en
+                # el prompt NO funcionó en este modelo.
+                reasoning_effort=self.reasoning_effort,
+                # Structured output (M1L3, JSON Schema y modo JSON): NVIDIA restringe la
+                # generación al schema token por token, y acepta el de Pydantic tal cual.
+                # Medido el 2026-12-04: con un system prompt que pedía un poema, igual
+                # devolvió el JSON del contrato. Alternativas medidas: {"type":
+                # "json_object"} solo garantiza JSON válido, no los campos; tool calling
+                # también restringe, pero cuesta 762 tokens de entrada contra 334.
+                # "strict": True no cambió nada en NVIDIA, así que no lo pasamos.
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": "triage", "schema": schema},
+                },
+            )
+        except openai.APIError as error:
+            # Igual que en Claude: la misma traducción, con los errores del SDK de openai.
+            raise _translate(error, self.name) from error
         latency = time.perf_counter() - start
 
         # usage puede venir vacío en algunos proveedores (M1L1): si pusiéramos 0, el

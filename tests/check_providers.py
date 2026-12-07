@@ -19,15 +19,28 @@ import os
 import sys
 from types import SimpleNamespace
 
+import anthropic
+import httpx2  # la librería HTTP de los dos SDKs: viene instalada con ellos
+import openai
+
 # Valores falsos: crear los clientes NO llama a ninguna API, así que keys inventadas
 # alcanzan. Se fijan ANTES de crear los proveedores, porque los leen en __init__.
 os.environ["ANTHROPIC_API_KEY"] = "sk-ant-falsa-para-la-spec"
 os.environ["ANTHROPIC_MODEL"] = "claude-haiku-5-5"
 os.environ["NVIDIA_API_KEY"] = "nvapi-falsa-para-la-spec"
 os.environ["NVIDIA_MODEL"] = "nvidia/modelo-de-prueba"
+# El default del código, no el de tu terminal: un NVIDIA_REASONING_EFFORT de tu entorno
+# cambiaría lo que prueba el caso de NVIDIA.
+os.environ.pop("NVIDIA_REASONING_EFFORT", None)
 
 try:
-    from src.providers import AnthropicProvider, NvidiaProvider
+    from src.providers import (
+        AnthropicProvider,
+        ConfigError,
+        NvidiaProvider,
+        ProviderError,
+        ProviderUnavailable,
+    )
 except ImportError as error:
     sys.exit(f"Todavía no existe lo que esta spec importa de src/providers.py:\n  {error}")
 
@@ -58,7 +71,8 @@ ORIGINALES = copy.deepcopy((MENSAJES, SCHEMA))
 
 class ClienteFalso:
     """Imita a los dos SDKs: client.messages.create() (anthropic) y
-    client.chat.completions.create() (openai). Guarda los argumentos y devuelve `respuesta`."""
+    client.chat.completions.create() (openai). Guarda los argumentos y devuelve `respuesta`;
+    si `respuesta` es una excepción, la levanta, como haría el SDK ante un error de la API."""
 
     def __init__(self, respuesta):
         self.messages = self  # anthropic: client.messages.create(...)
@@ -68,6 +82,8 @@ class ClienteFalso:
 
     def create(self, **kwargs):
         self.recibido = kwargs
+        if isinstance(self.respuesta, Exception):
+            raise self.respuesta
         return self.respuesta
 
 
@@ -149,6 +165,10 @@ check(
     pedido.get("response_format") == {"type": "json_schema", "json_schema": {"name": "triage", "schema": SCHEMA}},
 )
 check("nvidia: manda temperature=0 (la respuesta más probable)", pedido.get("temperature") == 0)
+check(
+    "nvidia: manda reasoning_effort, none por defecto (sin él, Nemotron razona y se corta)",
+    pedido.get("reasoning_effort") == "none",
+)
 check("nvidia: el system va dentro de messages (formato OpenAI)", pedido.get("messages") == MENSAJES)
 for finish_reason, esperado in [("stop", "stop"), ("length", "length"), ("content_filter", "refusal"), ("tool_calls", "other")]:
     _, r = llamar(NvidiaProvider(), respuesta_nvidia(finish_reason))
@@ -157,13 +177,65 @@ _, r = llamar(NvidiaProvider(), respuesta_nvidia(content=None, con_usage=False))
 check("nvidia: content None -> text '' (sigue siendo un str)", r.text == "")
 check("nvidia: sin usage -> tokens None (no 0: no lo sabemos)", r.prompt_tokens is None and r.completion_tokens is None)
 
+# ---------- Errores del SDK -> errores nuestros (diseño §4) ----------
+PEDIDO = httpx2.Request("POST", "https://api.ejemplo.com")
+
+
+def error_http(clase, status):
+    """El error que levanta el SDK cuando la API responde con ese código HTTP."""
+    return clase(f"Error code: {status}", response=httpx2.Response(status, request=PEDIDO), body=None)
+
+
+def error_de(provider, error_sdk):
+    """La excepción que sale de complete() cuando el SDK levanta `error_sdk` (o None)."""
+    try:
+        llamar(provider, error_sdk)
+    except Exception as error:
+        return error
+    return None
+
+
+for nombre, error_sdk, esperado in [
+    ("sin conexión", anthropic.APIConnectionError(request=PEDIDO), ProviderUnavailable),
+    ("timeout", anthropic.APITimeoutError(request=PEDIDO), ProviderUnavailable),
+    ("429 rate limit", error_http(anthropic.RateLimitError, 429), ProviderUnavailable),
+    ("408 request timeout", error_http(anthropic.RequestTimeoutError, 408), ProviderUnavailable),
+    ("409 conflict", error_http(anthropic.ConflictError, 409), ProviderUnavailable),
+    ("500 error del servidor", error_http(anthropic.InternalServerError, 500), ProviderUnavailable),
+    ("529 sobrecargado", error_http(anthropic.OverloadedError, 529), ProviderUnavailable),
+    ("401 key inválida", error_http(anthropic.AuthenticationError, 401), ConfigError),
+    ("403 sin permiso", error_http(anthropic.PermissionDeniedError, 403), ConfigError),
+    ("400 pedido mal armado", error_http(anthropic.BadRequestError, 400), ProviderError),
+    ("404 modelo inexistente", error_http(anthropic.NotFoundError, 404), ProviderError),
+]:
+    check(f"claude: {nombre} -> {esperado.__name__}", type(error_de(claude(), error_sdk)) is esperado)
+
+error = error_de(claude(), error_http(anthropic.RateLimitError, 429))
+check("claude: guarda el error del SDK como causa (raise ... from error)", isinstance(error.__cause__, anthropic.RateLimitError))
+check("claude: el mensaje es el del SDK, con el proveedor delante", str(error) == "anthropic: Error code: 429")
+# NVIDIA usa la misma traducción, con los errores de SU SDK (openai).
+check("nvidia: sin conexión -> ProviderUnavailable", type(error_de(NvidiaProvider(), openai.APIConnectionError(request=PEDIDO))) is ProviderUnavailable)
+check("nvidia: 401 key inválida -> ConfigError", type(error_de(NvidiaProvider(), error_http(openai.AuthenticationError, 401))) is ConfigError)
+# Lo que no es un error de la API (acá, un typo en un parámetro) es un bug nuestro: tiene
+# que salir tal cual, con traceback, y no disfrazado de ProviderUnavailable.
+BUG = TypeError("create() got an unexpected keyword argument 'temperatur'")
+check("claude: un error que no es de la API (bug nuestro) sale tal cual", type(error_de(claude(), BUG)) is TypeError)
+check("nvidia: un error que no es de la API (bug nuestro) sale tal cual", type(error_de(NvidiaProvider(), BUG)) is TypeError)
+# Los dos errores reales más comunes de NVIDIA: rate limit del tier gratuito y 403 ante una key mala.
+check("nvidia: 429 rate limit -> ProviderUnavailable", type(error_de(NvidiaProvider(), error_http(openai.RateLimitError, 429))) is ProviderUnavailable)
+check("nvidia: 403 (lo que NVIDIA responde a una key mala) -> ConfigError", type(error_de(NvidiaProvider(), error_http(openai.PermissionDeniedError, 403))) is ConfigError)
+
 # ---------- Configuración incompleta ----------
-del os.environ["ANTHROPIC_MODEL"]
-try:
-    AnthropicProvider()
-    check("sin ANTHROPIC_MODEL -> RuntimeError", False)
-except RuntimeError:
-    check("sin ANTHROPIC_MODEL -> RuntimeError", True)
+for clase, variable in [(AnthropicProvider, "ANTHROPIC_API_KEY"), (AnthropicProvider, "ANTHROPIC_MODEL"),
+                        (NvidiaProvider, "NVIDIA_API_KEY"), (NvidiaProvider, "NVIDIA_MODEL")]:
+    valor = os.environ.pop(variable)
+    try:
+        clase()
+        error = None
+    except Exception as e:  # otra clase cuenta como FALLA, sin cortar la spec
+        error = e
+    os.environ[variable] = valor  # para que no afecte a los casos que vengan después
+    check(f"{clase.name}: sin {variable} -> ConfigError", type(error) is ConfigError)
 
 # ---------- Reporte ----------
 for nombre, ok in resultados:
