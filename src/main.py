@@ -1,39 +1,52 @@
-"""CLI de triage: recibe un ticket en texto libre y devuelve la respuesta del modelo.
+"""CLI de triage: recibe un ticket en texto libre e imprime el JSON del contrato.
 
 Uso (desde la carpeta M1P1, con el .venv activado):
     python -m src.main "me cobraron dos veces la suscripción"
     python -m src.main "no puedo entrar" --prompt v1 --provider nvidia
+    python -m src.main -- "-hola, no puedo entrar a mi cuenta"
+Si el ticket empieza con "-", se pasa "--" antes; si no, argparse puede leerlo como una opción.
+Por ejemplo, "-hola..." se lee como -h: imprime la ayuda y sale con 0.
 
-Estado (fase 1 de PLAN.md): imprime la respuesta CRUDA del modelo, sin validar.
+stdout lleva SOLO el JSON, para que otro programa lo consuma con un pipe. Todo lo demás
+(una línea por llamada al modelo, reintentos y errores) va a stderr, con logging.
+
+Códigos de salida (diseño §4; la versión CLI de los códigos HTTP de M1L3):
+    0  OK: el JSON del contrato está en stdout.
+    1  El proveedor no estuvo disponible (caído, saturado o sin conexión): reintentar
+       más tarde.
+    2  Hay que corregir algo (el ticket, la configuración, el código o el prompt):
+       reintentar igual no sirve.
+    3  El modelo se negó a responder: derivar el ticket a un humano.
+
 Pendiente:
-    fase 2 -> validar con schemas.TriageResponse y reintentar si falla
     fase 3 -> fallback de Claude a NVIDIA
     fase 4 -> registrar métricas en data/metrics.jsonl
     fase 7 -> guardrails de entrada y salida
-
-Convención: stdout lleva SOLO el resultado (otro programa lo va a consumir con un
-pipe, por ejemplo `python -m src.main "..." > salida.json`), y todo lo demás
-(latencia, tokens, errores) va a stderr, que se ve en la terminal pero no ensucia
-la salida.
 """
 import argparse
+import json
+import logging
 import os
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.prompts import build_messages, load_prompt
-from src.providers import AnthropicProvider, NvidiaProvider
-from src.schemas import TriageResponse
+from src.prompts import available_versions, load_prompt
+from src.providers import AnthropicProvider, ConfigError, NvidiaProvider, ProviderError, ProviderUnavailable
+from src.triage import ContractError, InvalidTicketError, ModelRefusal, triage
 
 # Cargamos .env con ruta EXPLÍCITA (M1P1/.env). Sin ruta, load_dotenv() la busca
 # a partir del archivo que la llama y en algunos contextos falla (lo vimos al probar
 # desde stdin). Se hace a nivel de módulo, antes de leer LLM_PROVIDER más abajo.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
+# Nombre fijo y no __name__: con "python -m src.main", __name__ vale "__main__" y el logger
+# quedaría fuera de "src", que es el que main() sube a INFO.
+log = logging.getLogger("src.main")
+
 # Registro de proveedores: nombre en la CLI -> clase. Sumar Claude en la fase 1 fue
-# una línea acá: el resto de main.py no cambió, porque solo usa complete().
+# una línea acá: el resto de main.py no cambió: solo instancia la clase y se la pasa a triage(), que usa complete().
 PROVIDERS = {
     "anthropic": AnthropicProvider,
     "nvidia": NvidiaProvider,
@@ -43,45 +56,67 @@ PROVIDERS = {
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Triage de tickets de soporte de Nubbix.")
     parser.add_argument("ticket", help="Texto del ticket, entre comillas.")
-    parser.add_argument("--prompt", default="v1", help="Versión de prompts/<version>.yaml (default: v1).")
+    parser.add_argument(
+        "--prompt",
+        default="v1",
+        choices=available_versions(),  # --prompt v9 -> error de uso claro, sin traceback
+        help="Versión de prompts/<version>.yaml (default: v1).",
+    )
     parser.add_argument(
         "--provider",
-        choices=PROVIDERS,  # argparse rechaza solo cualquier valor que no esté en el dict
+        choices=PROVIDERS,  # argparse rechaza cualquier valor de la línea de comandos que no esté en el dict
         # Claude es el principal (fase 1); LLM_PROVIDER en .env puede cambiarlo.
         default=os.getenv("LLM_PROVIDER", "anthropic"),
         help="Proveedor de LLM (default: LLM_PROVIDER en .env).",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    # argparse valida choices solo en lo que llega por la línea de comandos, NO en el
+    # default: un LLM_PROVIDER=foo en .env terminaba en KeyError (hallazgo 2 de la
+    # verificación). parser.error imprime el uso y sale con 2, como cualquier error de uso.
+    if args.provider not in PROVIDERS:
+        parser.error(f"LLM_PROVIDER={args.provider!r} no es válido; opciones: {', '.join(PROVIDERS)}")
+    return args
 
 
-def main() -> None:
+def main() -> int:
+    # WARNING para todo, e INFO solo para lo nuestro ("src") y para los dos SDKs. Así se
+    # ven nuestra línea por llamada y los reintentos del SDK ("Retrying request to ... in
+    # 0.45 seconds"), pero no el "HTTP Request: POST ..." que la librería HTTP escribe en
+    # cada llamada (M0L2, Logging: los niveles filtran qué se ve).
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    for name in ("src", "anthropic", "openai"):
+        logging.getLogger(name).setLevel(logging.INFO)
+
     args = parse_args()
+    # Cada error tipado sale con su código (tabla en el docstring). Un error que no está
+    # acá es un bug, y conviene que termine con traceback: es lo que hay que mirar.
+    # Las subclases van antes que su base: en la fase 3, OutOfCredit (subclase de
+    # ProviderUnavailable) necesita su propio except antes del de ProviderUnavailable.
+    try:
+        provider = PROVIDERS[args.provider]()
+        response = triage(args.ticket, provider, load_prompt(args.prompt))
+    except ProviderUnavailable as error:
+        log.error("%s", error)
+        return 1
+    except ModelRefusal as error:
+        log.error("%s", error)
+        return 3
+    except (InvalidTicketError, ConfigError, ProviderError, ContractError) as error:
+        log.error("%s", error)
+        return 2
 
-    # Un ticket vacío o solo con espacios no tiene sentido mandarlo al modelo:
-    # costaría tokens para obtener una respuesta inventada.
-    if not args.ticket.strip():
-        sys.exit("El ticket está vacío.")
-
-    prompt = load_prompt(args.prompt)
-    messages = build_messages(prompt, args.ticket)
-    provider = PROVIDERS[args.provider]()  # instanciamos la clase elegida
-
-    # Provisorio (fase 2, tarea 1): pide el schema del contrato. En la tarea 4, main.py
-    # llama a triage(), que además valida y reintenta.
-    result = provider.complete(messages, TriageResponse.model_json_schema())
-
-    # Datos de la llamada a stderr (fase 4: esto pasa a data/metrics.jsonl).
-    print(
-        f"[{result.provider}/{result.model}] {result.latency_s}s | "
-        f"tokens in={result.prompt_tokens} out={result.completion_tokens} | finish={result.finish}",
-        file=sys.stderr,
-    )
-    # Respuesta del modelo a stdout.
-    print(result.text)
+    # Imprimimos el modelo YA VALIDADO, no el texto crudo del LLM: sale siempre en una
+    # línea, con las claves en el mismo orden y sin campos extra.
+    # ensure_ascii=True es el default de json.dumps; lo escribimos para que nadie lo
+    # "limpie". "ó" sale como \u00f3: en Windows, stdout hacia un pipe o un archivo usa
+    # cp1252, y las tildes llegaban corruptas y un emoji tiraba la CLI (hallazgo 1 de la
+    # verificación). ASCII puro sobrevive a cualquier codificación, y cualquier lector de
+    # JSON convierte \u00f3 de vuelta en "ó". (model_dump_json() de Pydantic NO escapa.)
+    print(json.dumps(response.model_dump(), ensure_ascii=True))
+    return 0
 
 
-# Este bloque solo corre cuando se ejecuta el archivo como programa
-# (python -m src.main), no cuando otro módulo lo importa (por ejemplo, el runner
-# de evals importando funciones de acá).
+# sys.exit(main()): el número que devuelve main() pasa a ser el código de salida del
+# proceso, que es lo que lee otro programa (o el runner de evals) para saber qué pasó.
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -18,6 +18,11 @@ import yaml
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 
 
+def available_versions() -> list[str]:
+    """Versiones de prompt disponibles: los nombres de prompts/*.yaml, sin extensión."""
+    return sorted(p.stem for p in PROMPTS_DIR.glob("*.yaml"))
+
+
 def load_prompt(version: str) -> dict:
     """Lee prompts/<version>.yaml y devuelve su contenido como dict.
 
@@ -28,8 +33,7 @@ def load_prompt(version: str) -> dict:
     # Fallamos temprano y con un mensaje útil: listar las versiones que SÍ existen
     # ahorra ir a buscarlas a mano cuando alguien escribe --prompt v3 por error.
     if not path.exists():
-        disponibles = sorted(p.stem for p in PROMPTS_DIR.glob("*.yaml"))
-        raise FileNotFoundError(f"No existe el prompt '{version}'. Disponibles: {disponibles}")
+        raise FileNotFoundError(f"No existe el prompt '{version}'. Disponibles: {available_versions()}")
 
     # safe_load y no load: yaml.load puede construir objetos Python arbitrarios desde
     # el archivo (un riesgo de seguridad). safe_load solo crea tipos básicos.
