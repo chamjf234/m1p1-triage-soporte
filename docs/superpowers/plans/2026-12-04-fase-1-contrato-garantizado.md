@@ -9,6 +9,8 @@
 > - Los errores se separan en transitorios y permanentes, y hay un código de salida 3 para el
 >   refusal.
 > - Las menciones a Gemini dejan de aplicar.
+>
+> **Reescrito el 2026-12-07:** [`2026-12-07-fase-2-contrato-garantizado.md`](2026-12-07-fase-2-contrato-garantizado.md).
 
 > **Para quien ejecute:** este plan se ejecuta en la sesión principal, una tarea por turno y sin
 > subagentes, con el ciclo del `CLAUDE.md` de `AI Engineer Henry/`:

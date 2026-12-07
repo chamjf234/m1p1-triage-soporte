@@ -39,7 +39,7 @@ Cubre:
 |---|---|---|---|
 | 0 | Tu réplica de lo ya construido: contrato, prompt v1 y CLI con NVIDIA | M0L2, M1L1, M1L2, M1L3 | **En curso** (guía 0.1 lista) |
 | 1 | Claude (Haiku 5.5) como proveedor principal | M1L1, M0L1 | **Hecha** (2026-12-06) |
-| 2 | Contrato garantizado con los dos proveedores: JSON válido siempre, o un código de salida claro | M1L3, M1L1, M0L2 | Pendiente (se reescribe el plan viejo) |
+| 2 | Contrato garantizado con los dos proveedores: JSON válido siempre, o un código de salida claro | M1L3, M1L1, M0L2 | Pendiente (plan listo el 2026-12-07) |
 | 3 | Fallback de Claude a NVIDIA | M1L1 | Pendiente |
 | 4 | Métricas por llamada en `data/metrics.jsonl` | M1L1, M1L5 | Pendiente |
 | 5 | Dataset de 30+ casos y runner de evals | M1L5 | Pendiente |
@@ -126,23 +126,31 @@ Clases:
 
 ### Fase 2: contrato garantizado con los dos proveedores
 
-La base es el plan viejo,
-[`docs/superpowers/plans/2026-12-04-fase-1-contrato-garantizado.md`](docs/superpowers/plans/2026-12-04-fase-1-contrato-garantizado.md).
-Se reescribe para que cubra los dos proveedores.
+Plan: [`docs/superpowers/plans/2026-12-07-fase-2-contrato-garantizado.md`](docs/superpowers/plans/2026-12-07-fase-2-contrato-garantizado.md).
+Reemplaza al plan viejo del 2026-12-04, escrito antes de que Claude fuera el principal.
 
-Tiene tres tareas:
+Tiene cuatro tareas, cada una con su guía en `docs/guias/`:
 
-1. **Structured output en cada proveedor**, con el schema generado desde `TriageResponse`:
-   `response_format` en NVIDIA y `output_config` en Claude.
-2. **Validación estricta con reintento** en `src/triage.py`.
-3. **Errores tipados**, códigos de salida 0/1/2/3, JSON en ASCII y logging.
+1. **Structured output en los dos proveedores** (guía 2.1). El schema sale de `TriageResponse`:
+   `response_format` en NVIDIA, y `output_config` con `anthropic.transform_schema()` en Claude.
+   `LLMResult` suma `finish`, que dice por qué terminó el modelo.
+2. **Validación estricta con reintento** en `src/triage.py` (guía 2.2). Pydantic en modo
+   estricto, y el reintento le dice al modelo qué campo falló.
+3. **Errores del proveedor tipados** (guía 2.3): `ProviderUnavailable`, `ConfigError` y
+   `ProviderError`.
+4. **CLI robusta** (guía 2.4): códigos de salida 0/1/2/3, logging en stderr y JSON en ASCII.
+
+Cuesta unas 6 llamadas pagas a Haiku: menos de USD 0,005.
+
+Medido: tokens de entrada de la llamada real, con el prompt v1: Claude 940 (508 en la fase 1,
+más ~430 del schema) y NVIDIA 336 (334 en la fase 1: no le muestra el schema al modelo).
 
 Resuelve los hallazgos 1, 2, 3 y 5 de la verificación, y los 1, 2, 3 y 8 del repaso.
 
 Clases:
 
-- M1L3 → JSON Schema y modo JSON; Validación con Pydantic; Tool use / function calling;
-  Reintentos ante parsing fallido; Errores tipados.
+- M1L3 → JSON Schema y modo JSON; Tool use / function calling; Validación con Pydantic;
+  Reintentos ante parsing fallido; Errores tipados; De la excepción al código de estado HTTP.
 - M1L1 → Rate limits y manejo de errores.
 - M0L2 → Manejo de excepciones; Logging.
 
@@ -229,8 +237,10 @@ Antes de empezar hay que tomar la decisión 3.
    nativo en cada proveedor, generado desde `TriageResponse.model_json_schema()`:
    - **NVIDIA:** `response_format` `json_schema`. Restringe la salida igual que tool calling (está
      medido) y cuesta 334 tokens de entrada contra 762.
-   - **Claude:** `output_config`. Hay que quitar del schema `minimum`, `maximum` y `minLength`,
-     porque la API no los acepta.
+   - **Claude:** `output_config`, con el schema pasado por `anthropic.transform_schema()`. La API
+     exige `additionalProperties: false` y rechaza `minimum` y `maximum`.
+     `count_tokens` no rechazó `minLength`, aunque la documentación lo lista como no soportado.
+     `transform_schema` agrega lo primero y pasa los límites a la descripción de cada campo.
 
    La validación con Pydantic y el reintento se mantienen: forzar la estructura no elimina los
    fallos, y en Claude esos límites solo los controla Pydantic.
@@ -249,13 +259,16 @@ Antes de empezar hay que tomar la decisión 3.
 
 | # | Hallazgo | Se resuelve en |
 |---|---|---|
-| 1 | En Windows, stdout hacia un pipe o un archivo sale en cp1252: corrompe las tildes, y un emoji tira la CLI | Fase 2, tarea 3 |
-| 2 | Un `LLM_PROVIDER` inválido termina en `KeyError` | Fase 2, tarea 3 |
-| 3 | Los errores de configuración y de API terminan en traceback | Fase 2, tareas 1 y 3 |
+| 1 | En Windows, stdout hacia un pipe o un archivo sale en cp1252: corrompe las tildes, y un emoji tira la CLI | Fase 2, tarea 4 |
+| 2 | Un `LLM_PROVIDER` inválido termina en `KeyError` | Fase 2, tarea 4 |
+| 3 | Los errores de configuración y de API terminan en traceback | Fase 2, tareas 3 y 4 |
 | 4 | Comentario de costo inexacto en `providers.py` | Resuelto en la fase 1, tarea 1 |
-| 5 | stderr muestra "nvidia/nvidia/..." | Fase 2, tarea 2 |
+| 5 | stderr muestra "nvidia/nvidia/..." | Fase 2, tareas 2 y 4 |
 | 6 | El código exige Python 3.10+ y `requirements.txt` no fija versiones | Fase 8 |
 | 7 | `confidence` se satura en 0.95 | Pregunta para la sesión de dudas |
+| 8 | (Medido el 2026-12-07.) Cada corrida de la CLI tarda ~7,6 s antes de llamar al modelo: `import anthropic` carga 3.709 módulos (~6 s, casi todo `anthropic.types`) e `import openai` tarda ~2 s. Importar cada SDK dentro de su proveedor ahorraría los ~2 s de `openai` cuando se usa Claude | Fase 3, a evaluar junto con el fallback |
+| 9 | (Visto el 2026-12-07 en la referencia de errores de la API.) Con Sonnet 5.5 y Opus 5.5, `thinking: {"type": "disabled"}` da 400: Sonnet pide `{"type": "between_tools"}` (con effort `high` o menos) y Opus, omitir `thinking` y controlar la profundidad con `effort`. Hoy `ANTHROPIC_EFFORT=none` solo sirve con Haiku 5.5 | Fase 8, antes de la comparativa con Sonnet |
+| 10 | `check_providers` no revisa que NVIDIA mande `reasoning_effort`. Sin él, Nemotron razona ~560 tokens y se corta con `max_tokens=600` (`finish=length`). Falta un caso en la spec | Fase 2, tarea 3 (el conteo pasa de 46 a 47) |
 
 ## Pendientes del repaso de M1 (2026-12-06)
 
@@ -271,7 +284,7 @@ Salieron de repasar las lecturas contra este código y el repo del profe. Lo que
 | 5 | Inclinación para la pregunta de los reintentos: una línea por llamada al LLM, con un campo `attempt`. Así la tasa de reintentos es una métrica (con structured output debería ser casi 0) | Fase 4 |
 | 6 | Gemini: los 3.x razonan por defecto (`thinking_level`; `minimal` no garantiza apagarlo) y aceptan solo un subconjunto de JSON Schema. Falta medir si el modelo ve el schema: la misma llamada sin schema, con schema y con schema + descripciones largas; si `prompt_tokens` no cambia, no lo ve | Obsoleta: Gemini quedó fuera (2026-12-06) |
 | 7 | Separar el dataset en dev y holdout antes de mirar errores: los ejemplos few-shot se eligen en dev y la mejora se mide en holdout. Con ~30 casos, 1 o 2 de diferencia es ruido (McNemar pide ~6 arreglos sin regresiones para p < 0.05) | Fase 5 |
-| 8 | El exit 1 mezcla un 429 (transitorio: esperar) con un 401 (permanente: cortar). Si el runner llama a `triage()` en el mismo proceso, alcanza con `__cause__`; si llama a la CLI, hace falta un tercer código | Fase 2, tarea 3 |
+| 8 | El exit 1 mezcla un 429 (transitorio: esperar) con un 401 (permanente: cortar). Si el runner llama a `triage()` en el mismo proceso, alcanza con `__cause__`; si llama a la CLI, hace falta un tercer código | Fase 2, tareas 3 y 4 |
 | 9 | Las categorías están escritas en `schemas.py` y en `v1.yaml`. Recomendado: dejarlas en el YAML (cada versión sigue siendo reproducible) y agregar un chequeo en `tests/` de que cada prompt nombra exactamente `CATEGORIES` | Fase 6 |
 | 10 | Con NVIDIA el modelo no ve el schema (medido: 330 tokens de entrada sin schema, con schema y con descripciones). La línea de formato de `v1.yaml` es el único lugar donde lee qué significa cada campo. En v2, borrar solo la parte de sintaxis ("Responde SOLO con un objeto JSON…") y describir cada campo en prosa | Fase 6 |
 | 11 | Experimentos para v2: el orden de los campos (`confidence` se genera antes que `category`; puede tener que ver con el pendiente 7 de arriba) y `NVIDIA_REASONING_EFFORT` none contra low. Con Claude, el equivalente es `ANTHROPIC_EFFORT` none contra low | Fase 6 |

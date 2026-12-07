@@ -25,6 +25,7 @@ from dotenv import load_dotenv
 
 from src.prompts import build_messages, load_prompt
 from src.providers import AnthropicProvider, NvidiaProvider
+from src.schemas import TriageResponse
 
 # Cargamos .env con ruta EXPLÍCITA (M1P1/.env). Sin ruta, load_dotenv() la busca
 # a partir del archivo que la llama y en algunos contextos falla (lo vimos al probar
@@ -65,12 +66,14 @@ def main() -> None:
     messages = build_messages(prompt, args.ticket)
     provider = PROVIDERS[args.provider]()  # instanciamos la clase elegida
 
-    result = provider.complete(messages)
+    # Provisorio (fase 2, tarea 1): pide el schema del contrato. En la tarea 4, main.py
+    # llama a triage(), que además valida y reintenta.
+    result = provider.complete(messages, TriageResponse.model_json_schema())
 
     # Datos de la llamada a stderr (fase 4: esto pasa a data/metrics.jsonl).
     print(
         f"[{result.provider}/{result.model}] {result.latency_s}s | "
-        f"tokens in={result.prompt_tokens} out={result.completion_tokens}",
+        f"tokens in={result.prompt_tokens} out={result.completion_tokens} | finish={result.finish}",
         file=sys.stderr,
     )
     # Respuesta del modelo a stdout.

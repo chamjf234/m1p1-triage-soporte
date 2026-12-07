@@ -94,16 +94,23 @@ Devuelve el objeto ya validado, pero tiene tres problemas:
 3. NVIDIA igual devuelve texto, así que `triage.py` tendría que recibir la respuesta de dos formas
    distintas.
 
-No usarlo cuesta unas 6 líneas, que quitan del schema lo que la API no acepta.
+No usarlo no cuesta código propio. `anthropic.transform_schema()`, que trae el SDK instalado,
+arma una copia del schema que la API acepta (fase 2, tarea 1).
 
-**Por qué Pydantic se queda aunque haya structured output.** La API de Claude no acepta
-`minimum`, `maximum`, `minLength` ni `maxLength`. El schema que ve Claude no sabe que
-`confidence` va de 0 a 1 ni que `answer` no puede estar vacío: esas reglas solo las hace cumplir
-Pydantic.
+**Por qué Pydantic se queda aunque haya structured output.** Medido el 2026-12-06 con
+`count_tokens`, la API de Claude exige `"additionalProperties": false` y rechaza `minimum` y
+`maximum`. `count_tokens` no rechazó `minLength`, aunque la documentación lo lista como no soportado. `transform_schema` pasa esos límites a la descripción de cada
+campo, así que Claude los lee pero no los garantiza. Que `confidence` vaya de 0 a 1 y que
+`answer` no esté vacío lo hace cumplir Pydantic.
 
 **Dato medido.** Con `count_tokens`, el schema sube la entrada de 515 a 896 tokens (+381). O sea,
 con Claude el schema entra al prompt y el modelo lo ve. Con NVIDIA no lo ve (fila 10 del repaso).
-Esos tokens cuestan ~USD 0,00004 por llamada.
+Esos tokens cuestan ~USD 0,00004 por llamada. Con `transform_schema`, el schema suma ~433 tokens
+de entrada (455 contra 22 en un pedido mínimo, medido con `count_tokens`). Con el prompt v1, la
+llamada real de la fase 2 dio `in=940`. La diferencia con los +381 de arriba sale del schema:
+aquella medición lo mandaba sin ningún límite, y `transform_schema` los pasa como texto a la
+descripción de cada campo. Medido el 2026-12-07 con `count_tokens`, el prompt v1 y el mismo
+ticket: 509 sin schema, 896 sin límites y 941 con `transform_schema`.
 
 ### D4. Las evals corren con un proveedor fijo, y dos veces con Claude
 
@@ -313,7 +320,7 @@ Para NVIDIA, que es gratis, cómo calcularlo sigue siendo una pregunta para la s
 | Tokens de salida y latencia reales de Haiku, con `ANTHROPIC_EFFORT` en `none` y en `low` | 3 tickets × 2 configuraciones | 1 | < 0,003 |
 | ~~El parámetro para apagar el razonamiento~~ **Resuelto con la doc:** `thinking={"type": "disabled"}`, válido con `effort` en `high` o menos. `temperature`, **verificado el 2026-12-06:** el SDK 2.17 no tiene el parámetro (`TypeError` antes de llamar), y mandado por `extra_body` la API responde 400 con cualquier valor | — | 1 | 0 |
 | El valor de `max_tokens` | Sale de la primera fila, con margen | 1 | 0 |
-| Si la API rechaza o ignora `minimum`, `maximum` y `minLength` en el schema | Una request con el schema completo | 2 | ≤ 0,0003 |
+| ~~Si la API rechaza o ignora `minimum`, `maximum` y `minLength` en el schema~~ **Resuelto el 2026-12-06 con `count_tokens` (gratis)** | — | 2 | 0 |
 | El `error.type` cuando se acaba el crédito. **A medias:** según la doc, 402 es `billing_error` (`e.type` en el SDK). Falta el tipo del 400 por límite de gasto | La doc de errores de la API | 3 | 0 |
 | ~~Cómo simular la caída~~ **Resuelto con la doc:** `base_url=` en el cliente, o la variable `ANTHROPIC_BASE_URL` | — | 3 | 0 |
 
