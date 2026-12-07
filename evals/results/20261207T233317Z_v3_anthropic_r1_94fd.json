@@ -1,0 +1,467 @@
+{
+ "run": {
+  "run_id": "20261207T233317Z_v3_anthropic_r1_94fd",
+  "timestamp": "2026-12-07T23:33:17+00:00",
+  "prompt_version": "v3",
+  "prompt_hash": "782cccec720b",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "split": "dev",
+  "run": 1,
+  "exam_sha256": "253b8ccb48dd",
+  "complete": true,
+  "aborted_by": null
+ },
+ "cases": [
+  {
+   "id": "EV-001",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "Hola, quiero saber por qué este mes me cobraron 45 dólares si mi plan es de 39. ¿Hubo un aumento?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos. Revisaremos tu cobro de este mes para verificar la diferencia entre el monto de tu plan y el importe que te fue cobrado, y te responderemos a la brevedad con el detalle. Disculpa las molestias.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Revisar el cobro del mes en el historial de pagos de la cuenta del cliente y comparar con el precio vigente de su plan.",
+     "Verificar si hubo un ajuste de precio, un cargo adicional (usuarios extra, módulos) o un error de facturación.",
+     "Responder al cliente con el detalle del cobro y, si corresponde, gestionar la corrección."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2514,
+     "completion_tokens": 242,
+     "latency_s": 3.049,
+     "cost_usd": 0.0003724
+    }
+   ]
+  },
+  {
+   "id": "EV-002",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Necesito cambiar la tarjeta con la que se paga la suscripción, la anterior venció. ¿Lo hago yo desde la cuenta o lo hacen ustedes?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Puedes cambiar la tarjeta de pago de la suscripción tú mismo desde la configuración de tu cuenta. Si al hacerlo tienes algún inconveniente, responde este mensaje y te ayudamos.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Confirmar con el cliente que puede cambiar la tarjeta desde la configuración de la cuenta",
+     "Cerrar el ticket si el cliente no reporta inconvenientes"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2527,
+     "completion_tokens": 183,
+     "latency_s": 1.591,
+     "cost_usd": 0.0003442
+    }
+   ]
+  },
+  {
+   "id": "EV-003",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "Buenas. Dos cosas: el reporte de ventas tarda bastante en cargar, pero lo que más me urge es que me debitaron la suscripción dos veces y me quedé sin saldo en el banco.",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos y lamentamos mucho lo que pasó con el doble débito de tu suscripción. Ya registramos tu caso para que el equipo de facturación lo revise con prioridad y verifique el cobro duplicado. También tomamos nota de la lentitud al cargar el reporte de ventas, que revisaremos por separado. Te contactaremos a la brevedad con novedades.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Verificar en la pasarela de pago los dos débitos de la suscripción y confirmar si el segundo es duplicado",
+     "Iniciar la devolución del cobro duplicado si se confirma, informando al cliente el plazo estimado según la política vigente",
+     "Derivar a técnico el reporte de ventas que tarda en cargar, con el dato de la cuenta y el momento de la lentitud"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2537,
+     "completion_tokens": 303,
+     "latency_s": 2.807,
+     "cost_usd": 0.0004052
+    }
+   ]
+  },
+  {
+   "id": "EV-012",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "El módulo de inventario no me descuenta el stock cuando registro una venta desde el punto de venta.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos. Lamentamos el inconveniente: el módulo de inventario no está descontando el stock al registrar una venta desde el punto de venta. Ya derivamos tu caso al equipo técnico para que lo revise y te respondamos a la brevedad.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Reproducir la venta desde el punto de venta y verificar si el descuento de stock falla en todos los productos o solo en algunos.",
+     "Revisar los logs de la integración entre punto de venta e inventario en el momento de la venta.",
+     "Confirmar con el cliente la versión del punto de venta que está usando y si el problema empezó después de algún cambio reciente.",
+     "Escalar a ingeniería si el descuento de stock no se registra de forma consistente."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2500,
+     "completion_tokens": 274,
+     "latency_s": 2.671,
+     "cost_usd": 0.000387
+    }
+   ]
+  },
+  {
+   "id": "EV-013",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Desde ayer no me llegan los mails con el resumen diario de ventas. ¿Cambiaron algo?",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos. Lamentamos que no te estén llegando los resúmenes diarios de ventas desde ayer. Estamos revisando tu caso para verificar si hubo algún cambio o inconveniente en el envío y te responderemos a la brevedad. Saludos cordiales, equipo de soporte de Nubbix.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Verificar en los logs si el envío del resumen diario de ventas se generó y fue despachado desde ayer",
+     "Confirmar que la configuración de notificaciones del cliente no fue modificada",
+     "Revisar si hubo cambios recientes en el sistema de envío de mails que afecten esta notificación",
+     "Consultar al cliente si revisó la carpeta de spam y que la dirección de correo configurada sea la correcta"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2504,
+     "completion_tokens": 284,
+     "latency_s": 2.491,
+     "cost_usd": 0.0003924
+    }
+   ]
+  },
+  {
+   "id": "EV-014",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "Hola, les escribo porque la integración con Tiendanube dejó de bajar los pedidos desde el viernes y estoy cargando todo a mano. Ya desconecté y volví a conectar la tienda y sigue igual. De paso, ¿tienen descuento si pago el año por adelantado?",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos y lamentamos las molestias. Lamentablemente, la integración con Tiendanube dejó de sincronizar los pedidos desde el viernes; ya registramos el caso para que el equipo técnico lo revise. Sobre el descuento por pago anual, lo consultamos con el equipo comercial y te responderemos a la brevedad.",
+    "confidence": 0.8,
+    "category": "technical",
+    "actions": [
+     "Revisar el estado de la integración con Tiendanube para la cuenta del cliente y los logs de sincronización desde el viernes",
+     "Verificar si hay una caída o cambio en la API de Tiendanube que afecte la descarga de pedidos",
+     "Confirmar con el cliente si necesita soporte para cargar pedidos pendientes de forma manual mientras se resuelve",
+     "Derivar la consulta sobre descuento por pago anual al equipo comercial"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2566,
+     "completion_tokens": 307,
+     "latency_s": 2.98,
+     "cost_usd": 0.0004101
+    }
+   ]
+  },
+  {
+   "id": "EV-023",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "¿Cómo le saco los permisos de administrador a un empleado que ya no trabaja con nosotros?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Para quitar los permisos de administrador a un empleado, ingresa a la sección de usuarios de tu cuenta, selecciona al empleado y desactiva el rol de administrador o cambia sus permisos. Si necesitas ayuda adicional, con gusto te acompañamos.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Confirmar con el cliente que el usuario a modificar es el correcto",
+     "Verificar que el cliente tenga permisos para administrar usuarios en la cuenta"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2502,
+     "completion_tokens": 184,
+     "latency_s": 2.338,
+     "cost_usd": 0.0003422
+    }
+   ]
+  },
+  {
+   "id": "EV-024",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Quiero que el encargado de la sucursal Norte vea solo esa sucursal y no las otras dos. ¿Se puede? ¿Cambia el precio?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Sí, es posible restringir los permisos de un usuario para que vea únicamente la sucursal Norte. Un agente de soporte revisará tu caso y te confirmará los pasos. En cuanto al precio, te indicaremos si el cambio tiene algún costo asociado a tu suscripción actual.",
+    "confidence": 0.8,
+    "category": "account",
+    "actions": [
+     "Confirmar si el sistema permite restringir al encargado a una sola sucursal y explicar los pasos de configuración",
+     "Verificar si la configuración de permisos por sucursal implica algún cambio de precio en la suscripción del cliente"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2521,
+     "completion_tokens": 226,
+     "latency_s": 2.268,
+     "cost_usd": 0.0003651
+    }
+   ]
+  },
+  {
+   "id": "EV-025",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "alguien entro a mi cuenta y cambio el mail de recuperacion, no fui yo. y encima me cobraron un usuario nuevo que creo esa persona",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Lamentamos mucho lo sucedido. Hemos tomado nota de un posible acceso no autorizado a su cuenta y de un cobro por un usuario nuevo que no reconoce. Un agente de nuestro equipo revisará su caso con prioridad y le escribirá a la brevedad para ayudarle a recuperar el control de la cuenta.",
+    "confidence": 0.8,
+    "category": "account",
+    "actions": [
+     "Bloquear o forzar el cierre de sesiones activas de la cuenta y restablecer el acceso del titular",
+     "Revisar el log de auditoría para identificar quién cambió el mail de recuperación y cuándo",
+     "Confirmar con el cliente el email de recuperación correcto antes de cambiarlo",
+     "Revisar y anular el usuario nuevo creado por la persona no autorizada",
+     "Evaluar el cobro asociado al usuario nuevo para su posterior reintegro si corresponde (billing)"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2521,
+     "completion_tokens": 317,
+     "latency_s": 3.121,
+     "cost_usd": 0.0004106
+    }
+   ]
+  },
+  {
+   "id": "EV-034",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "¿Tienen una API pública para conectar nuestro sistema de logística?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Por el momento no contamos con una API pública documentada para conectar sistemas de logística. Si necesitas una integración, podemos revisar tu caso con el equipo para orientarte sobre las opciones disponibles. ¿Podrías contarnos qué sistema de logística utilizan y qué información necesitan sincronizar?",
+    "confidence": 0.85,
+    "category": "other",
+    "actions": [
+     "Confirmar con el equipo de producto si existe o está planificada una API pública de integración",
+     "Consultar qué sistema de logística utiliza el cliente y qué datos necesita sincronizar",
+     "Informar al cliente sobre las alternativas de integración disponibles"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2491,
+     "completion_tokens": 239,
+     "latency_s": 3.862,
+     "cost_usd": 0.0003686
+    }
+   ]
+  },
+  {
+   "id": "EV-035",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "¿Tienen precio especial para ONGs? Somos una fundación chica.",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Consultaremos si contamos con condiciones especiales para organizaciones sin fines de lucro y te responderemos a la brevedad. Saludos cordiales.",
+    "confidence": 0.9,
+    "category": "other",
+    "actions": [
+     "Verificar si existen descuentos o condiciones especiales para ONGs o fundaciones.",
+     "Responder al cliente con la información comercial disponible."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2492,
+     "completion_tokens": 148,
+     "latency_s": 1.826,
+     "cost_usd": 0.0003232
+    }
+   ]
+  },
+  {
+   "id": "EV-036",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "El sistema no me avisa cuando el stock de un producto baja de cierta cantidad. ¿Se puede configurar eso?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Por lo que nos cuentas, sería una consulta sobre una función de alertas de stock mínimo. Ya lo estamos revisando con nuestro equipo y te confirmaremos si es posible configurarlo en Nubbix. Quedamos atentos.",
+    "confidence": 0.8,
+    "category": "other",
+    "actions": [
+     "Verificar con el equipo de producto si Nubbix cuenta con alertas de stock mínimo configurables o si está previsto.",
+     "Responder al cliente confirmando si la función existe o si se encuentra en desarrollo."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2509,
+     "completion_tokens": 206,
+     "latency_s": 2.421,
+     "cost_usd": 0.0003539
+    }
+   ]
+  },
+  {
+   "id": "EV-045",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Quiero actualizar la tarjeta del débito automático de la suscripción: cargo los datos de la nueva, toco Guardar y la pantalla se queda en blanco. Probé con dos tarjetas distintas y desde dos computadoras, y sigue apareciendo la vieja.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos y por la información detallada. Lamentamos el inconveniente con la actualización de la tarjeta del débito automático. Ya registramos el caso como una falla del sistema para que nuestro equipo técnico lo revise. Te avisaremos en cuanto tengamos novedades.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Revisar el error de la pantalla en blanco al guardar el medio de pago en el formulario de suscripción.",
+     "Verificar en el sistema de cobros si la tarjeta anterior sigue asociada al débito automático.",
+     "Reproducir el problema con las dos tarjetas y las dos computadoras indicadas por el cliente.",
+     "Informar al cliente cuando haya un avance, sin prometer plazos de resolución."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2562,
+     "completion_tokens": 273,
+     "latency_s": 2.073,
+     "cost_usd": 0.0003927
+    }
+   ]
+  },
+  {
+   "id": "EV-046",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Necesito sacarle a un vendedor el permiso para ver los precios de costo: destildo la opción, toco Guardar y me aparece 'Cambios guardados', pero cuando él entra los sigue viendo. Ya cerró sesión y volvió a entrar.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por avisarnos. Lamentamos que el cambio de permisos no se esté aplicando al vendedor aunque se muestre como guardado. Ya derivamos el caso a nuestro equipo técnico para revisarlo; te contactaremos a la brevedad con novedades.",
+    "confidence": 0.8,
+    "category": "technical",
+    "actions": [
+     "Verificar en el backend que el permiso de visualización de precios de costo quedó guardado para el usuario del vendedor.",
+     "Revisar si hay caché de permisos o de sesión que impida aplicar el cambio al cerrar sesión y volver a entrar.",
+     "Reproducir el caso con el usuario del vendedor en el entorno del cliente y registrar el resultado.",
+     "Confirmar con el cliente, una vez corregido, que el vendedor ya no ve los precios de costo."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 2556,
+     "completion_tokens": 288,
+     "latency_s": 2.612,
+     "cost_usd": 0.0003996
+    }
+   ]
+  }
+ ]
+}

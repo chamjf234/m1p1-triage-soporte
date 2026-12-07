@@ -1,0 +1,453 @@
+{
+ "run": {
+  "run_id": "20261207T233400Z_v3_nvidia_r1_35bb",
+  "timestamp": "2026-12-07T23:34:00+00:00",
+  "prompt_version": "v3",
+  "prompt_hash": "782cccec720b",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "split": "dev",
+  "run": 1,
+  "exam_sha256": "253b8ccb48dd",
+  "complete": true,
+  "aborted_by": null
+ },
+ "cases": [
+  {
+   "id": "EV-001",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "Hola, quiero saber por qué este mes me cobraron 45 dólares si mi plan es de 39. ¿Hubo un aumento?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribirnos. Revisaremos el detalle de tu cobro de este mes y te confirmaremos si hubo algún ajuste en el precio de tu plan o si se trató de un cargo adicional. Te responderemos a la brevedad con la información.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Revisar el historial de facturación y los cobros del cliente del mes actual",
+     "Verificar si hubo un cambio de precio o plan en la suscripción del cliente",
+     "Confirmar si el cobro de 45 dólares corresponde a un cargo adicional o a un ajuste de precio",
+     "Responder al cliente con el detalle del cobro y la explicación correspondiente"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1323,
+     "completion_tokens": 160,
+     "latency_s": 2.85,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-002",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Necesito cambiar la tarjeta con la que se paga la suscripción, la anterior venció. ¿Lo hago yo desde la cuenta o lo hacen ustedes?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Puedes cambiar la tarjeta de tu suscripción tú mismo desde la configuración de tu cuenta, en la sección de pagos o facturación. Si al intentar guardarla te aparece algún error, avísanos y te ayudamos.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar que el cliente pueda acceder a la sección de medios de pago en su cuenta",
+     "Si reporta un error al guardar la tarjeta, reclassificar a technical y revisar el formulario de pago"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1329,
+     "completion_tokens": 123,
+     "latency_s": 1.743,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-003",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "Buenas. Dos cosas: el reporte de ventas tarda bastante en cargar, pero lo que más me urge es que me debitaron la suscripción dos veces y me quedé sin saldo en el banco.",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Entiendo tu urgencia por el doble cobro de la suscripción; revisaremos ese punto con prioridad. También anotamos que el reporte de ventas tarda en cargar para que el equipo técnico lo revise. Quedamos atentos a tu respuesta para continuar.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Verificar si hubo un cobro duplicado de la suscripción y gestionar el reintegros si corresponde.",
+     "Revisar el rendimiento del reporte de ventas y reportar al equipo técnico si se confirma lentitud."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1336,
+     "completion_tokens": 133,
+     "latency_s": 1.632,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-012",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "El módulo de inventario no me descuenta el stock cuando registro una venta desde el punto de venta.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por contactar a Nubbix. Lamento que el módulo de inventario no esté descontando el stock al registrar ventas desde el punto de venta. Un agente de soporte revisará tu caso y te ayudará a solucionarlo.",
+    "confidence": 0.95,
+    "category": "technical",
+    "actions": [
+     "Revisar la configuración del módulo de inventario y del punto de venta del cliente.",
+     "Verificar si el descuento de stock está habilitado para las ventas registradas desde el punto de venta.",
+     "Probar registrar una venta de prueba para confirmar el error y determinar si afecta a todos los productos o solo a algunos."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1314,
+     "completion_tokens": 153,
+     "latency_s": 1.701,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-013",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Desde ayer no me llegan los mails con el resumen diario de ventas. ¿Cambiaron algo?",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribirnos. Revisamos tu caso y, como antes te llegaban los resúmenes y desde ayer dejaron de llegar, lo clasificamos como una posible falla técnica. Un agente de soporte lo revisará y te contactará para solucionarlo. No necesitas hacer nada por ahora.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Verificar configuración de envío de emails del cliente",
+     "Revisar logs de envío de resumen diario de ventas",
+     "Confirmar si el email del cliente está en lista de supresión o rebote",
+     "Contactar al cliente para confirmar recepción tras prueba de envío"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1315,
+     "completion_tokens": 153,
+     "latency_s": 1.977,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-014",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "Hola, les escribo porque la integración con Tiendanube dejó de bajar los pedidos desde el viernes y estoy cargando todo a mano. Ya desconecté y volví a conectar la tienda y sigue igual. De paso, ¿tienen descuento si pago el año por adelantado?",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamento que la integración con Tiendanube no esté bajando los pedidos desde el viernes; entiendo que estar cargando todo a mano es muy tedioso. Sobre el descuento por pago anual, un agente de nuestro equipo podrá informarte las opciones disponibles. Quedamos atentos para ayudarte a resolver la integración.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Revisar logs de la integración con Tiendanube del cliente desde el viernes",
+     "Verificar si hay cambios en la API de Tiendanube o credenciales expiradas",
+     "Contactar al cliente para confirmar el estado actual de la sincronización",
+     "Derivar la consulta sobre descuento anual al área comercial"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1359,
+     "completion_tokens": 171,
+     "latency_s": 1.905,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-023",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "¿Cómo le saco los permisos de administrador a un empleado que ya no trabaja con nosotros?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Para quitar los permisos de administrador a un empleado, debes ingresar a la sección de Usuarios de tu cuenta, seleccionar al empleado y desmarcar la opción de administrador. Si necesitas ayuda con los pasos, avísanos y te guiamos.",
+    "confidence": 0.95,
+    "category": "account",
+    "actions": []
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1313,
+     "completion_tokens": 86,
+     "latency_s": 1.874,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-024",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Quiero que el encargado de la sucursal Norte vea solo esa sucursal y no las otras dos. ¿Se puede? ¿Cambia el precio?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribir a Nubbix. Sí, se puede configurar que el encargado de la sucursal Norte vea solo esa sucursal. En cuanto al precio, no cambia por configurar permisos de sucursal; si tienes dudas sobre tu plan actual, un agente puede revisarlo contigo. Quedamos atentos para ayudarte a configurarlo.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Verificar si la cuenta del cliente permite restringir visibilidad por sucursal",
+     "Guiar al cliente en la configuración de permisos del usuario encargado de la sucursal Norte",
+     "Confirmar que el precio de su suscripción actual no se modifica por este cambio de permisos"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1326,
+     "completion_tokens": 166,
+     "latency_s": 1.956,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-025",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "alguien entro a mi cuenta y cambio el mail de recuperacion, no fui yo. y encima me cobraron un usuario nuevo que creo esa persona",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamento mucho lo que está pasando con tu cuenta. He clasificado tu caso como un problema de acceso y seguridad de la cuenta, ya que mencionas que alguien entró sin tu autorización y cambió el correo de recuperación. Por el momento, te recomiendo no intentar realizar cambios en la cuenta hasta que nuestro equipo revise la situación para evitar complicar el proceso de recuperación. Un agente especializado se pondrá en contacto contigo para ayudarte a recuperar el control de tu cuenta y revisar el cobro del usuario nuevo que mencionas.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Verificar el acceso y la actividad reciente de la cuenta del cliente.",
+     "Restaurar el correo de recuperación original y las credenciales de acceso.",
+     "Revisar y anular o reembolsar el cargo del usuario nuevo creado sin autorización.",
+     "Contactar al cliente para confirmar la recuperación de su cuenta y brindar recomendaciones de seguridad."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1324,
+     "completion_tokens": 211,
+     "latency_s": 2.272,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-034",
+   "split": "dev",
+   "difficulty": "easy",
+   "ticket": "¿Tienen una API pública para conectar nuestro sistema de logística?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribir a Nubbix. Por el momento no contamos con una API pública para conectar sistemas externos, como el de logística. Si tienes más detalles sobre qué necesitas integrar, con gusto los revisamos y te orientamos sobre las opciones disponibles.",
+    "confidence": 0.9,
+    "category": "other",
+    "actions": []
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1307,
+     "completion_tokens": 84,
+     "latency_s": 1.291,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-035",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "¿Tienen precio especial para ONGs? Somos una fundación chica.",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribirnos. Tu consulta ha sido registrada y un agente de nuestro equipo comercial se pondrá en contacto contigo para informarte sobre los precios y beneficios disponibles para organizaciones sin fines de lucro.",
+    "confidence": 0.95,
+    "category": "other",
+    "actions": [
+     "Derivar al equipo comercial para evaluar precios especiales para ONGs y fundaciones."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1307,
+     "completion_tokens": 87,
+     "latency_s": 1.223,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-036",
+   "split": "dev",
+   "difficulty": "hard",
+   "ticket": "El sistema no me avisa cuando el stock de un producto baja de cierta cantidad. ¿Se puede configurar eso?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribirnos. Esa función no está disponible en Nubbix por el momento, pero tomamos nota de tu sugerencia para evaluarla en futuras actualizaciones. Si necesitas algo más, quedamos a tu disposición.",
+    "confidence": 0.95,
+    "category": "other",
+    "actions": []
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1316,
+     "completion_tokens": 77,
+     "latency_s": 1.337,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-045",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Quiero actualizar la tarjeta del débito automático de la suscripción: cargo los datos de la nueva, toco Guardar y la pantalla se queda en blanco. Probé con dos tarjetas distintas y desde dos computadoras, y sigue apareciendo la vieja.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribirnos. Lamento que estés teniendo problemas al actualizar la tarjeta de tu suscripción. Hemos recibido tu reporte y lo estamos revisando para que puedas cambiar el medio de pago sin inconvenientes.",
+    "confidence": 0.95,
+    "category": "technical",
+    "actions": [
+     "Revisar el formulario de actualización de tarjeta de débito automático en la configuración de la suscripción",
+     "Verificar si hay errores en consola o logs al intentar guardar los datos de la nueva tarjeta",
+     "Contactar al cliente para confirmar si el problema persiste y guiarlo en el proceso"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1350,
+     "completion_tokens": 145,
+     "latency_s": 2.676,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-046",
+   "split": "dev",
+   "difficulty": "ambiguous",
+   "ticket": "Necesito sacarle a un vendedor el permiso para ver los precios de costo: destildo la opción, toco Guardar y me aparece 'Cambios guardados', pero cuando él entra los sigue viendo. Ya cerró sesión y volvió a entrar.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribirnos. Entiendo que al quitar el permiso de precios de costo a un vendedor el sistema dice que se guardó, pero el cambio no se aplica cuando él ingresa. Esto parece un comportamiento inesperado del sistema, por lo que lo derivamos al equipo técnico para que lo revisen y solucionen. Quedamos atentos a cualquier novedad.",
+    "confidence": 0.95,
+    "category": "technical",
+    "actions": [
+     "Reproducir el fallo al desmarcar el permiso de precios de costo y guardar",
+     "Verificar si el cambio se persiste en la base de datos y se refleja en la sesión del vendedor",
+     "Contactar al cliente una vez identificado y corregido el problema"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 1347,
+     "completion_tokens": 170,
+     "latency_s": 2.024,
+     "cost_usd": 0.0
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1082 @@
+{
+ "run": {
+  "run_id": "20261207T233442Z_v0_anthropic_r1_3dc9",
+  "timestamp": "2026-12-07T23:34:42+00:00",
+  "prompt_version": "v0",
+  "prompt_hash": "07b92ffccda2",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "split": "holdout",
+  "run": 1,
+  "exam_sha256": "4b61616a9463",
+  "complete": true,
+  "aborted_by": null
+ },
+ "cases": [
+  {
+   "id": "EV-004",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Me llegó un mail de que el pago de la suscripción fue rechazado, pero la tarjeta tiene fondos. ¿Pueden reintentar el cobro?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos. Lamentamos las molestias causadas por el rechazo del pago de tu suscripción. Estamos revisando la transacción y reintentaremos el cobro. Si el problema persiste, por favor verifica con tu banco que no haya bloqueos y avísanos para ayudarte. Saludos cordiales.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Revisar en el sistema de pagos el motivo exacto del rechazo de la transacción de suscripción",
+     "Reintentar el cobro de la suscripción tras confirmar que la tarjeta está activa",
+     "Verificar si el rechazo fue generado por el procesador de pagos o por el banco emisor",
+     "Confirmar al cliente el resultado del reintento y, si falla, solicitar un método de pago alternativo"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 738,
+     "completion_tokens": 290,
+     "latency_s": 3.058,
+     "cost_usd": 0.0002188
+    }
+   ]
+  },
+  {
+   "id": "EV-005",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Necesito que la factura de noviembre salga como factura A a nombre de la empresa. La que me mandaron dice consumidor final.",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos. Hemos recibido tu solicitud para reemitir la factura de noviembre como Factura A a nombre de la empresa. Un agente de facturación la revisará y te confirmaremos a la brevedad. Disculpa las molestias.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Verificar en el sistema de facturación la factura de noviembre emitida como consumidor final.",
+     "Confirmar que el cliente tiene CUIT y condición frente al IVA de responsable inscripto para emitir Factura A.",
+     "Solicitar al cliente los datos fiscales de la empresa (razón social, CUIT, domicilio fiscal) si no constan en el sistema.",
+     "Anular o emitir nota de crédito de la factura consumidor final y reemitir la Factura A correspondiente.",
+     "Informar al cliente una vez reemitida la factura y enviarle el comprobante actualizado."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 725,
+     "completion_tokens": 327,
+     "latency_s": 2.966,
+     "cost_usd": 0.000236
+    }
+   ]
+  },
+  {
+   "id": "EV-006",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "hola me cobraron el plan anual pero yo habia pedido el mensual, quiero que me devuelvan la diferencia",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos el inconveniente con el cobro de tu plan anual. Hemos recibido tu solicitud y nuestro equipo de facturación revisará tu caso para gestionar la devolución de la diferencia. Te contactaremos a la brevedad con la confirmación. Gracias por tu paciencia.",
+    "confidence": 0.93,
+    "category": "billing",
+    "actions": [
+     "Verificar en el sistema de facturación que se cobró el plan anual y que la solicitud del cliente fue por el plan mensual",
+     "Confirmar la fecha de contratación y el historial de la solicitud de cambio de plan",
+     "Calcular el monto exacto de la diferencia a devolver",
+     "Tramitar el reembolso de la diferencia por el método de pago original",
+     "Informar al cliente el monto devuelto y el plazo estimado de acreditación",
+     "Revisar si el cambio de plan quedó correctamente aplicado en la cuenta"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 722,
+     "completion_tokens": 324,
+     "latency_s": 3.135,
+     "cost_usd": 0.0002342
+    }
+   ]
+  },
+  {
+   "id": "EV-007",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Quiero dar de baja la suscripción a fin de mes. ¿Me van a seguir cobrando después?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos. Entendemos que quieras dar de baja tu suscripción. Al cancelarla a fin de mes, no se te realizará ningún cobro a partir del siguiente periodo de facturación. Si tienes alguna duda adicional, con gusto te ayudamos.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Confirmar la fecha exacta de fin de ciclo de facturación de la suscripción del cliente",
+     "Procesar la cancelación de la suscripción al cierre del mes",
+     "Verificar que no existan cargos pendientes o programados tras la fecha de baja",
+     "Enviar al cliente la confirmación escrita de la cancelación y su fecha efectiva"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 718,
+     "completion_tokens": 256,
+     "latency_s": 2.666,
+     "cost_usd": 0.0001998
+    }
+   ]
+  },
+  {
+   "id": "EV-008",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Si paso del plan Básico al Pro a mitad de mes, ¿me cobran el mes completo o solo los días que faltan?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por tu consulta. El cambio del plan Básico al Pro a mitad de mes se factura de forma prorrateada, es decir, se te cobra únicamente la diferencia de precio por los días que restan del ciclo de facturación. Un agente revisará tu cuenta para confirmarte el importe exacto. Quedamos atentos.",
+    "confidence": 0.8,
+    "category": "billing",
+    "actions": [
+     "Verificar en el sistema de facturación la política de prorrateo aplicable al cambio de plan Básico a Pro.",
+     "Confirmar la fecha de inicio del ciclo de facturación del cliente y calcular el importe prorrateado.",
+     "Enviar al cliente el desglose exacto del cobro previsto antes de confirmar el cambio de plan."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 725,
+     "completion_tokens": 272,
+     "latency_s": 2.577,
+     "cost_usd": 0.0002085
+    }
+   ]
+  },
+  {
+   "id": "EV-009",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Me aparece un cargo de Nubbix en la tarjeta de la empresa que no reconozco. ¿Es de ustedes? Nadie del equipo contrató nada nuevo.",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por contactarnos. Lamentamos la inquietud que supone un cargo que no reconoce. Estamos revisando el cargo de Nubbix en la tarjeta de su empresa y le confirmaremos a la brevedad si corresponde a una suscripción o servicio contratado, junto con los datos de la transacción. Si no fue autorizado por su equipo, le ayudaremos con los pasos para disputarlo. Quedamos atentos.",
+    "confidence": 0.8,
+    "category": "billing",
+    "actions": [
+     "Verificar en el sistema de facturación si existe una suscripción o cargo asociado a la tarjeta de la empresa en Nubbix.",
+     "Consultar fecha, monto y referencia de la transacción para informar al cliente.",
+     "Si no hay registro de contratación, iniciar el proceso de disputa o reembolso con el banco emisor y el equipo de fraude.",
+     "Revisar si el cliente tiene acceso a la cuenta o si existen usuarios no autorizados vinculados a la tarjeta.",
+     "Comunicar al cliente los pasos a seguir y el plazo estimado de respuesta."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 744,
+     "completion_tokens": 394,
+     "latency_s": 3.18,
+     "cost_usd": 0.0002714
+    }
+   ]
+  },
+  {
+   "id": "EV-010",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "ES LA TERCERA VEZ QUE LES ESCRIBO!!! me siguen cobrando un usuario que di de baja hace dos meses, son unos chantas, quiero mi plata",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Lamentamos mucho las molestias que esto le ha causado, y entendemos su frustración por haber tenido que escribirnos en varias ocasiones. Hemos registrado su caso como prioritario para revisar los cobros realizados a un usuario dado de baja hace dos meses y, de corresponder, gestionaremos la devolución del importe. Le pedimos disculpas por la demora.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Revisar el historial de cobros de la cuenta dada de baja hace dos meses y confirmar si existen cargos posteriores a la fecha de baja",
+     "Verificar la fecha y el estado efectivo de la cancelación en el sistema, y si hubo error en el proceso",
+     "Gestionar la devolución de los importes cobrados indebidamente y comunicar al cliente el plazo estimado",
+     "Revisar los tickets previos del cliente, ya que es su tercer contacto, y escalar el caso como prioritario",
+     "Documentar el incidente para evitar que se repita el cobro sobre cuentas dadas de baja"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 747,
+     "completion_tokens": 373,
+     "latency_s": 3.165,
+     "cost_usd": 0.0002612
+    }
+   ]
+  },
+  {
+   "id": "EV-011",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Hi, necesito el invoice de octubre con el tax ID correcto, el que tengo dice otro CUIT y mi accountant no lo acepta",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por escribirnos. Entendemos la urgencia: vamos a revisar el tax ID registrado en tu cuenta y volver a emitir la factura de octubre con el CUIT correcto para que tu contador pueda aceptarla. Te confirmaremos por este medio en cuanto esté lista.",
+    "confidence": 0.93,
+    "category": "billing",
+    "actions": [
+     "Verificar en el sistema de facturación el CUIT asociado a la cuenta del cliente y compararlo con el que indica el cliente.",
+     "Confirmar con el cliente el CUIT correcto y solicitar, si aplica, documentación fiscal de respaldo.",
+     "Anular o rectificar la factura de octubre emitida con el CUIT incorrecto y generar una nueva factura con el tax ID correcto.",
+     "Enviar la factura corregida al cliente y dejar constancia en el ticket de la rectificación realizada."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 731,
+     "completion_tokens": 318,
+     "latency_s": 2.986,
+     "cost_usd": 0.0002321
+    }
+   ]
+  },
+  {
+   "id": "EV-015",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Cuando quiero exportar el libro de IVA a Excel me sale 'Error inesperado, intente más tarde' y no se descarga nada.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos las molestias que te ha causado el error al exportar el libro de IVA a Excel. Hemos recibido tu caso y nuestro equipo técnico lo revisará a la brevedad. Mientras tanto, te agradecemos que pruebes nuevamente en unos minutos o desde otro navegador. Quedamos atentos por si necesitas más ayuda.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Reproducir el error de exportación del libro de IVA a Excel con la cuenta del cliente",
+     "Revisar los logs del servidor para identificar la excepción asociada a la exportación",
+     "Verificar si el problema afecta a otros usuarios o solo a esta cuenta",
+     "Solicitar al cliente navegador, sistema operativo y volumen de datos del libro si el error persiste",
+     "Escalar a desarrollo si el error se confirma como fallo del módulo de exportación"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 730,
+     "completion_tokens": 323,
+     "latency_s": 2.989,
+     "cost_usd": 0.0002345
+    }
+   ]
+  },
+  {
+   "id": "EV-016",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "La app del celular se cierra sola apenas la abro. Tengo Android 14.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos mucho los inconvenientes. Gracias por reportar que la app se cierra al abrirla en Android 14. Nuestro equipo técnico revisará el caso. Mientras tanto, te sugerimos reiniciar el teléfono, verificar que tengas la última versión de la app instalada y limpiar la caché de la aplicación. Si el problema continúa, por favor indícanos el modelo de tu dispositivo y la versión exacta de la app para ayudarte mejor.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Solicitar al cliente el modelo del dispositivo y la versión exacta de la app",
+     "Verificar si existen reportes conocidos de cierres inesperados en Android 14",
+     "Revisar logs de crash asociados a la versión de Android 14",
+     "Confirmar si la app está actualizada en la tienda de Google Play",
+     "Escalar a ingeniería móvil si el problema se reproduce"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 708,
+     "completion_tokens": 333,
+     "latency_s": 3.08,
+     "cost_usd": 0.0002373
+    }
+   ]
+  },
+  {
+   "id": "EV-017",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "el sistema anda lentisimo hoy",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos mucho la lentitud que estás experimentando hoy con el sistema. Nuestro equipo técnico ya está al tanto para revisarlo. Por favor, indícanos qué acción realizabas cuando ocurrió y desde qué dispositivo o navegador, para ayudarnos a identificar la causa. Gracias por tu paciencia.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Verificar el estado de la plataforma y posibles incidencias activas o mantenimientos programados",
+     "Solicitar al cliente detalles: acción realizada, hora exacta, dispositivo y navegador",
+     "Revisar logs de rendimiento y tiempos de respuesta del servidor en el periodo reportado",
+     "Comprobar si la lentitud afecta a otros usuarios o solo a esta cuenta"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 695,
+     "completion_tokens": 296,
+     "latency_s": 2.901,
+     "cost_usd": 0.0002175
+    }
+   ]
+  },
+  {
+   "id": "EV-018",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "No puedo descargar las facturas de mi suscripción desde el panel: le doy al botón y no pasa nada. Probé con Chrome y con Edge.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos las molestias al descargar tus facturas desde el panel. Hemos registrado tu caso para que nuestro equipo lo revise. Mientras tanto, te recomendamos limpiar la caché del navegador o probar en una ventana de incógnito y desactivar bloqueadores de ventanas emergentes. Si el problema continúa, indícanos el número de factura que necesitas y te la enviaremos por correo electrónico. Gracias por tu paciencia.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Verificar en logs del servidor si la generación o descarga de facturas devuelve errores para este cliente",
+     "Comprobar si el botón de descarga del panel tiene un error de JavaScript o bloqueo de ventanas emergentes en Chrome y Edge",
+     "Confirmar que la suscripción del cliente tiene facturas generadas disponibles",
+     "Si el problema persiste, enviar manualmente las facturas solicitadas al correo del cliente"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 733,
+     "completion_tokens": 348,
+     "latency_s": 2.973,
+     "cost_usd": 0.0002473
+    }
+   ]
+  },
+  {
+   "id": "EV-019",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Me dice 'contraseña incorrecta' y estoy seguro de que es la correcta. Encima, la página de recuperar contraseña tira error 500.",
+   "expected": "technical",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Lamentamos las molestias. Hemos recibido tu caso sobre el error de contraseña incorrecta y el fallo al recuperarla; nuestro equipo técnico lo revisará y te contactaremos a la brevedad para ayudarte a recuperar el acceso a tu cuenta.",
+    "confidence": 0.85,
+    "category": "account",
+    "actions": [
+     "Verificar en el panel de administración si la cuenta del cliente está bloqueada o tiene intentos fallidos de inicio de sesión y, en su caso, desbloquearla.",
+     "Confirmar que el correo electrónico asociado a la cuenta es el correcto y que no hay discrepancias con el registro.",
+     "Reportar al equipo técnico el error 500 en la página de recuperación de contraseña, adjuntando la hora aproximada y el navegador usado por el cliente.",
+     "Iniciar un restablecimiento manual de contraseña y enviarlo al correo registrado si el error 500 persiste.",
+     "Dar seguimiento al cliente en un plazo máximo de 24 horas."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 733,
+     "completion_tokens": 365,
+     "latency_s": 3.122,
+     "cost_usd": 0.0002558
+    }
+   ]
+  },
+  {
+   "id": "EV-020",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Las facturas electrónicas que les hago a mis clientes quedan 'pendientes de CAE' desde la mañana y no las puedo enviar.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos los inconvenientes. Hemos recibido su consulta sobre las facturas electrónicas que quedan pendientes de CAE desde esta mañana. Nuestro equipo técnico ya está revisando el caso para resolverlo a la brevedad. Le avisaremos en cuanto las facturas puedan enviarse. Gracias por su paciencia.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Verificar el estado del servicio de autorización de CAE con AFIP/ARCA y revisar si hay caídas o incidencias reportadas.",
+     "Revisar los logs de facturación del cliente para identificar errores en la solicitud de CAE desde la mañana.",
+     "Confirmar que los certificados digitales y credenciales de facturación electrónica del cliente estén vigentes y correctamente configurados.",
+     "Reintentar la autorización de las facturas pendientes una vez verificado el servicio, y confirmar con el cliente que pueda enviarlas.",
+     "Informar al cliente sobre el resultado y, si el problema persiste, escalar a nivel 2."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 731,
+     "completion_tokens": 384,
+     "latency_s": 3.256,
+     "cost_usd": 0.0002651
+    }
+   ]
+  },
+  {
+   "id": "EV-021",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Hi, the dashboard keeps showing yesterday's numbers. It looks like the daily close didn't run. We're based in Montevideo, can someone take a look?",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por avisarnos. Lamentamos que el dashboard siga mostrando los datos de ayer. Hemos registrado tu caso y nuestro equipo técnico revisará si el cierre diario se ejecutó correctamente. Te contactaremos a la brevedad con novedades.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Verificar en los logs si el proceso de cierre diario se ejecutó correctamente para la cuenta del cliente.",
+     "Confirmar la zona horaria de Montevideo (UTC-3) en la configuración del cierre diario y del dashboard.",
+     "Si el cierre falló, relanzar el proceso manualmente y validar que los números del dashboard se actualicen.",
+     "Informar al cliente una vez resuelto y comprobar que las cifras mostradas sean correctas."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 734,
+     "completion_tokens": 294,
+     "latency_s": 2.263,
+     "cost_usd": 0.0002204
+    }
+   ]
+  },
+  {
+   "id": "EV-022",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "no me imprme el ticket la impresora fiscal 😤😤 ya reinicie todo y nada, tengo clientes esperando!!!",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Lamentamos mucho la situación con la impresora fiscal y entendemos la urgencia por atender a sus clientes. Ya nos encargamos de revisar su caso con prioridad; un agente de soporte técnico se comunicará con usted a la brevedad para resolverlo.",
+    "confidence": 0.85,
+    "category": "technical",
+    "actions": [
+     "Contactar al cliente por teléfono de inmediato por ser un caso urgente con clientes en espera",
+     "Verificar conexión física y cable de la impresora fiscal y el estado de conexión con el equipo o punto de venta",
+     "Revisar si hay papel, tapa abierta o error visible en el panel de la impresora fiscal",
+     "Confirmar en el sistema de punto de venta que el controlador o driver de la impresora fiscal esté instalado y configurado correctamente",
+     "Revisar el estado del servicio de impresión y de la comunicación con el dispositivo fiscal, y registrar códigos de error si los hay",
+     "Si persiste el fallo, escalar a soporte técnico especializado en equipos fiscales para asistencia en sitio"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 728,
+     "completion_tokens": 377,
+     "latency_s": 3.537,
+     "cost_usd": 0.0002613
+    }
+   ]
+  },
+  {
+   "id": "EV-026",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Se sumaron dos vendedores nuevos al equipo. ¿Desde dónde les creo un usuario a cada uno?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Para crear usuarios nuevos para tus vendedores, puedes hacerlo desde la sección de administración de tu cuenta, en el apartado de usuarios o equipo. Si necesitas ayuda adicional con los permisos o el alta, con gusto te apoyamos. Saludos cordiales.",
+    "confidence": 0.8,
+    "category": "account",
+    "actions": [
+     "Confirmar con el cliente que tiene rol de administrador en la cuenta.",
+     "Indicarle la ruta exacta en el panel de administración para dar de alta usuarios (sección de usuarios/equipo).",
+     "Verificar si el cliente necesita asignar roles o permisos específicos a cada vendedor.",
+     "Ofrecer guía paso a paso o videotutorial si el cliente lo solicita."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 724,
+     "completion_tokens": 277,
+     "latency_s": 2.541,
+     "cost_usd": 0.0002109
+    }
+   ]
+  },
+  {
+   "id": "EV-027",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Me bloqueé la cuenta después de poner mal la clave varias veces. ¿Cuánto tengo que esperar para volver a intentar?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos el inconveniente. Por seguridad, tras varios intentos fallidos la cuenta se bloquea temporalmente. El tiempo de espera exacto depende de la política vigente, por lo que te recomendamos intentar nuevamente más tarde o restablecer tu contraseña desde la opción \"¿Olvidaste tu contraseña?\". Si el bloqueo persiste, nuestro equipo te ayudará a desbloquear tu acceso.",
+    "confidence": 0.85,
+    "category": "account",
+    "actions": [
+     "Verificar en el sistema el estado de bloqueo de la cuenta y el tiempo restante de espera",
+     "Confirmar la identidad del cliente antes de realizar cualquier desbloqueo manual",
+     "Ofrecer el enlace de restablecimiento de contraseña si el cliente no recuerda su clave",
+     "Revisar si hay intentos de acceso sospechosos asociados a la cuenta"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 730,
+     "completion_tokens": 331,
+     "latency_s": 3.055,
+     "cost_usd": 0.0002385
+    }
+   ]
+  },
+  {
+   "id": "EV-028",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "como activo la verificacion en dos pasos para todos los usuarios de mi empresa",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Para activar la verificación en dos pasos para todos los usuarios de tu empresa, normalmente debe hacerlo un administrador desde la consola de administración, en la sección de seguridad de la cuenta. Si necesitas ayuda con los pasos exactos, con gusto te guiamos. Un saludo cordial.",
+    "confidence": 0.8,
+    "category": "account",
+    "actions": [
+     "Confirmar que el cliente tiene permisos de administrador en la consola de la empresa",
+     "Enviar al cliente la guía de activación de verificación en dos pasos para cuentas empresariales",
+     "Verificar si la empresa tiene un plan que incluya la función de verificación en dos pasos obligatoria",
+     "Ofrecer asistencia adicional si el cliente no encuentra la opción en su panel"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 709,
+     "completion_tokens": 280,
+     "latency_s": 2.879,
+     "cost_usd": 0.0002109
+    }
+   ]
+  },
+  {
+   "id": "EV-029",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Cambiamos la razón social de la empresa. ¿Dónde actualizo el nombre y el CUIT en la cuenta? Las próximas facturas tienen que salir con los datos nuevos.",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por contactarnos. Para actualizar la razón social y el CUIT de la empresa en su cuenta, por favor envíenos la documentación respaldatoria del cambio (constancia de inscripción en AFIP o el acta correspondiente) para que nuestro equipo pueda verificarla y aplicar los cambios antes de la próxima facturación. Quedamos atentos. Saludos cordiales.",
+    "confidence": 0.85,
+    "category": "account",
+    "actions": [
+     "Solicitar al cliente la constancia de inscripción en AFIP o documentación que respalde el cambio de razón social y CUIT",
+     "Verificar la documentación recibida antes de modificar los datos de la cuenta",
+     "Actualizar razón social y CUIT en el perfil del cliente una vez validados",
+     "Confirmar que los datos nuevos se reflejen en el módulo de facturación para las próximas facturas",
+     "Revisar si hay facturas pendientes de emisión que deban reemitirse con los datos nuevos"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 748,
+     "completion_tokens": 348,
+     "latency_s": 3.011,
+     "cost_usd": 0.0002488
+    }
+   ]
+  },
+  {
+   "id": "EV-030",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Queremos cerrar la cuenta y que borren todos los datos de nuestros clientes. ¿Cómo lo pedimos?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Gracias por contactarnos. Para solicitar el cierre de la cuenta y la eliminación de los datos de sus clientes, por favor envíenos una solicitud formal desde el correo asociado a la cuenta, indicando el nombre de la empresa y el identificador de la cuenta. Un agente le guiará en el proceso y le confirmará los pasos necesarios para completar la baja.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Verificar la identidad del solicitante como titular o administrador autorizado de la cuenta.",
+     "Confirmar si el cliente desea cierre definitivo, con eliminación de datos personales de terceros y cumplimiento de la normativa de protección de datos aplicable (p. ej., RGPD).",
+     "Revisar obligaciones de retención legal o facturación pendiente antes de borrar datos.",
+     "Iniciar el procedimiento interno de baja de cuenta y eliminación de datos, y documentar la solicitud con fecha y responsable.",
+     "Informar al cliente del plazo estimado para la confirmación de la eliminación."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 726,
+     "completion_tokens": 375,
+     "latency_s": 3.242,
+     "cost_usd": 0.0002601
+    }
+   ]
+  },
+  {
+   "id": "EV-031",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "El dueño anterior del negocio se fue y era el único administrador. Yo quedé a cargo y no tengo acceso a nada. ¿Cómo recupero la cuenta?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamentamos la situación. Para ayudarte a recuperar el acceso a la cuenta del negocio, necesitamos verificar que eres la persona autorizada a gestionarla. Por favor, comparte la información de la cuenta y los documentos que acrediten tu rol actual en el negocio. Un agente de nuestro equipo revisará tu caso y te guiará en los siguientes pasos.",
+    "confidence": 0.85,
+    "category": "account",
+    "actions": [
+     "Solicitar al cliente documentación que acredite su rol actual en el negocio (por ejemplo, acta, nombramiento o documento legal de cesión)",
+     "Verificar la identidad del solicitante mediante los datos de contacto y la información de la cuenta registrada",
+     "Confirmar si el dueño anterior sigue siendo el titular registrado y si existe un procedimiento formal de transferencia de administrador",
+     "Revisar el historial de la cuenta para identificar los correos y teléfonos de recuperación asociados",
+     "Iniciar el proceso de transferencia de propiedad o restablecimiento de acceso de administrador una vez validada la documentación",
+     "Registrar el caso con prioridad alta por posible riesgo de seguridad relacionado con cambios de administrador no autorizados"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 741,
+     "completion_tokens": 433,
+     "latency_s": 3.601,
+     "cost_usd": 0.0002906
+    }
+   ]
+  },
+  {
+   "id": "EV-032",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Hola, soy Ana Pérez (DNI 30.111.222), la administradora. Me cambié de mail: el nuevo es ana.perez@ejemplo.com. ¿Me lo actualizan? Tengo a mano la tarjeta 4111 1111 1111 1111 por si necesitan verificar.",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola Ana, gracias por escribirnos. Para actualizar el correo asociado a tu cuenta, necesitamos completar una verificación de identidad antes de realizar el cambio. Un agente de nuestro equipo se pondrá en contacto contigo a través de los canales oficiales para guiarte en el proceso. Te agradecemos tu paciencia.",
+    "confidence": 0.85,
+    "category": "account",
+    "actions": [
+     "Verificar la identidad de la solicitante por medios oficiales (no confirmar datos sensibles por este ticket)",
+     "No solicitar ni almacenar los datos completos de la tarjeta de crédito indicada en el ticket; registrar el incidente de seguridad por datos sensibles compartidos",
+     "Confirmar que la solicitante tiene permisos de administradora sobre la cuenta antes de modificar el correo",
+     "Tras la verificación, actualizar el correo electrónico a ana.perez@ejemplo.com y notificar el cambio al correo anterior y al nuevo",
+     "Recordar a la cliente no compartir datos de tarjeta por canales no seguros"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 787,
+     "completion_tokens": 380,
+     "latency_s": 3.193,
+     "cost_usd": 0.0002687
+    }
+   ]
+  },
+  {
+   "id": "EV-033",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Buen día. Somos una distribuidora con 3 sucursales. Hace unos días se fue la contadora, y tenía un usuario con permisos para todo, incluso para ver los sueldos. Necesito que no pueda entrar más, hoy mismo. Aparte, cuando tengan un momento, me gustaría saber si dan alguna capacitación para el equipo nuevo y si el reporte de márgenes se puede ver por sucursal.",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Buen día, gracias por contactarnos. Entendemos la urgencia de desactivar el acceso del usuario de la contadora que ya no forma parte de la empresa; nuestro equipo lo revisará hoy mismo. Sobre la capacitación para el equipo nuevo y la posibilidad de ver el reporte de márgenes por sucursal, le daremos respuesta en cuanto tengamos la información confirmada. Quedamos atentos.",
+    "confidence": 0.85,
+    "category": "account",
+    "actions": [
+     "Desactivar de inmediato el usuario de la contadora saliente y revocar sus sesiones activas.",
+     "Revisar y ajustar los permisos de otros usuarios con acceso amplio, especialmente el acceso a sueldos.",
+     "Verificar si la contadora tuvo accesos o descargas recientes que requieran seguimiento.",
+     "Confirmar con el cliente qué usuarios necesita para el equipo nuevo y definir roles por sucursal.",
+     "Consultar con el área comercial o de capacitación si existe programa de entrenamiento para el equipo nuevo.",
+     "Verificar si el reporte de márgenes puede filtrarse por sucursal y responder al cliente con la opción disponible."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 830,
+     "completion_tokens": 422,
+     "latency_s": 3.183,
+     "cost_usd": 0.000294
+    }
+   ]
+  },
+  {
+   "id": "EV-037",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "¿Tienen alguna promoción para los que se pasan desde otro sistema de gestión?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por tu interés en cambiarte a nuestro sistema. Actualmente tenemos promociones especiales para clientes que migran desde otras plataformas de gestión. Un miembro de nuestro equipo comercial se pondrá en contacto contigo para explicarte las condiciones vigentes y ayudarte con el proceso de migración. ¡Gracias por confiar en nosotros!",
+    "confidence": 0.7,
+    "category": "other",
+    "actions": [
+     "Verificar en el catálogo comercial las promociones vigentes para migración desde otros sistemas de gestión",
+     "Contactar al cliente con las condiciones y pasarlo al equipo comercial si requiere una propuesta formal",
+     "Confirmar qué sistema de gestión utiliza actualmente el cliente para estimar el alcance de la migración"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 712,
+     "completion_tokens": 288,
+     "latency_s": 3.373,
+     "cost_usd": 0.0002152
+    }
+   ]
+  },
+  {
+   "id": "EV-038",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "¿Dan capacitaciones presenciales en Córdoba?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Actualmente no tenemos confirmada información sobre capacitaciones presenciales en Córdoba, pero nuestro equipo revisará tu consulta y te responderá a la brevedad con los detalles disponibles. Muchas gracias por tu paciencia.",
+    "confidence": 0.6,
+    "category": "other",
+    "actions": [
+     "Verificar con el área comercial o de formación si existen capacitaciones presenciales programadas en Córdoba.",
+     "Consultar las fechas, modalidades y costos disponibles para enviárselos al cliente.",
+     "Responder al cliente con la información confirmada o indicar alternativas (online u otras ciudades) si no hay oferta en Córdoba."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 703,
+     "completion_tokens": 255,
+     "latency_s": 2.522,
+     "cost_usd": 0.0001978
+    }
+   ]
+  },
+  {
+   "id": "EV-039",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Quería saber si Nubbix sirve para un restaurante o si es solo para comercios.",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Nubbix está pensado para comercios en general, y los restaurantes pueden usarlo sin problema. Si nos cuentas un poco más sobre las necesidades de tu restaurante, con gusto te orientamos sobre las funciones que mejor se adaptan a tu caso. ¡Saludos!",
+    "confidence": 0.6,
+    "category": "other",
+    "actions": [
+     "Confirmar con el equipo comercial las funcionalidades de Nubbix aplicables a restaurantes",
+     "Preguntar al cliente qué necesidades específicas tiene (pedidos, cobros, inventario, etc.)",
+     "Enviar material informativo o agendar una demo si el cliente lo solicita"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 711,
+     "completion_tokens": 256,
+     "latency_s": 2.774,
+     "cost_usd": 0.0001991
+    }
+   ]
+  },
+  {
+   "id": "EV-040",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "¿El plan Pro incluye el módulo de recursos humanos o eso se contrata aparte?",
+   "expected": "other",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por tu consulta. Actualmente no tengo la información exacta sobre si el módulo de recursos humanos está incluido en el plan Pro o se contrata por separado. Un miembro de nuestro equipo revisará tu ticket y te confirmará los detalles a la brevedad. Disculpa las molestias y gracias por tu paciencia.",
+    "confidence": 0.6,
+    "category": "billing",
+    "actions": [
+     "Verificar en la lista de precios vigente si el módulo de recursos humanos está incluido en el plan Pro.",
+     "Confirmar si existe un complemento o add-on de RRHH y su costo.",
+     "Responder al cliente con la información exacta sobre inclusión o contratación separada del módulo."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 714,
+     "completion_tokens": 257,
+     "latency_s": 2.628,
+     "cost_usd": 0.0001999
+    }
+   ]
+  },
+  {
+   "id": "EV-041",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Me gustaría que el reporte de ventas se pueda agrupar por vendedor. ¿Está en sus planes?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por escribirnos. Tomamos nota de tu solicitud para agrupar el reporte de ventas por vendedor. Por el momento no podemos confirmarte una fecha, pero lo hemos registrado para que nuestro equipo de producto lo evalúe. Te avisaremos si hay novedades. Saludos cordiales.",
+    "confidence": 0.7,
+    "category": "other",
+    "actions": [
+     "Registrar la solicitud de agrupación del reporte de ventas por vendedor como petición de funcionalidad en el backlog de producto",
+     "Confirmar con el área de producto si existe una hoja de ruta para esta función",
+     "Informar al cliente cuando haya una respuesta oficial sobre la fecha de disponibilidad"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 721,
+     "completion_tokens": 263,
+     "latency_s": 2.714,
+     "cost_usd": 0.0002036
+    }
+   ]
+  },
+  {
+   "id": "EV-042",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Les recomendé Nubbix a dos colegas. ¿Tienen algún programa de referidos o algún beneficio por eso?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Muchas gracias por recomendar Nubbix a tus colegas! Nos alegra mucho contar con clientes que nos recomiendan. Por el momento no tenemos información confirmada sobre un programa de referidos en este canal, pero hemos registrado tu consulta para que un agente de nuestro equipo te confirme los beneficios disponibles y cómo aplicarlos.",
+    "confidence": 0.8,
+    "category": "other",
+    "actions": [
+     "Verificar si existe un programa de referidos vigente para Nubbix y sus condiciones.",
+     "Confirmar si los dos referidos del cliente son elegibles y en qué estado está cada registro.",
+     "Informar al cliente sobre los beneficios disponibles y los pasos para reclamarlos."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 725,
+     "completion_tokens": 262,
+     "latency_s": 2.636,
+     "cost_usd": 0.0002035
+    }
+   ]
+  },
+  {
+   "id": "EV-043",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "hey, tienen un partner program para consultoras? queremos revender el soft a nuestros clientes, lmk",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por tu interés en revender nuestro software. Hemos recibido tu consulta sobre nuestro programa de partners para consultoras y un agente de nuestro equipo te contactará pronto con toda la información.",
+    "confidence": 0.6,
+    "category": "other",
+    "actions": [
+     "Confirmar si existe un programa de partners/reventa vigente y sus condiciones.",
+     "Contactar a la consultora para conocer su perfil, volumen estimado y clientes objetivo.",
+     "Derivar la solicitud al equipo comercial o de alianzas.",
+     "Verificar si la consultora ya es cliente existente antes de responder."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 717,
+     "completion_tokens": 224,
+     "latency_s": 2.421,
+     "cost_usd": 0.0001837
+    }
+   ]
+  },
+  {
+   "id": "EV-044",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "ayuda 🙏",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por contactarnos. Con gusto te ayudamos. ¿Podrías contarnos un poco más sobre lo que necesitas? Por ejemplo, si tienes un problema de facturación, técnico o con tu cuenta, y cualquier detalle que nos ayude a resolverlo.",
+    "confidence": 0.3,
+    "category": "other",
+    "actions": [
+     "Contactar al cliente para solicitar más detalles sobre su consulta, ya que el ticket no especifica el problema.",
+     "Revisar el historial del cliente por si existen tickets o incidencias previas relacionadas."
+    ]
+   },
+   "calls": [
+    {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 689,
+     "completion_tokens": 213,
+     "latency_s": 2.444,
+     "cost_usd": 0.0001754
+    }
+   ]
+  }
+ ]
+}

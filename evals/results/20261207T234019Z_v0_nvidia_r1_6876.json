@@ -1,0 +1,1039 @@
+{
+ "run": {
+  "run_id": "20261207T234019Z_v0_nvidia_r1_6876",
+  "timestamp": "2026-12-07T23:40:19+00:00",
+  "prompt_version": "v0",
+  "prompt_hash": "07b92ffccda2",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "split": "holdout",
+  "run": 1,
+  "exam_sha256": "4b61616a9463",
+  "complete": true,
+  "aborted_by": null
+ },
+ "cases": [
+  {
+   "id": "EV-004",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Me llegó un mail de que el pago de la suscripción fue rechazado, pero la tarjeta tiene fondos. ¿Pueden reintentar el cobro?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamentamos el inconveniente con el pago de tu suscripción. Revisaremos el intento de cobro rechazado y gestionaremos un reintento para que puedas seguir disfrutando del servicio sin interrupciones.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar el estado del último intento de pago en la plataforma de pagos",
+     "Contactar al proveedor de pagos para confirmar el motivo del rechazo",
+     "Reintentar el cobro de la suscripción una vez validada la información",
+     "Notificar al cliente el resultado del reintento por correo electrónico"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 207,
+     "completion_tokens": 143,
+     "latency_s": 2.041,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-005",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Necesito que la factura de noviembre salga como factura A a nombre de la empresa. La que me mandaron dice consumidor final.",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Entiendo que necesitas cambiar el tipo de factura de noviembre a factura A con los datos de tu empresa. Revisaremos tu solicitud y te informaremos los pasos para corregirlo.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar los datos fiscales del cliente en el sistema",
+     "Emitir una nota de crédito de la factura actual",
+     "Generar y enviar la factura A corregida a nombre de la empresa"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 206,
+     "completion_tokens": 114,
+     "latency_s": 1.371,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-006",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "hola me cobraron el plan anual pero yo habia pedido el mensual, quiero que me devuelvan la diferencia",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamento el inconveniente con el cobro de tu plan. Revisaremos tu suscripción y, si corresponde, gestionaremos el reembolso de la diferencia entre el plan anual y el mensual.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar el plan contratado y el cobro realizado en el sistema de facturación",
+     "Procesar el reembolso de la diferencia si se confirma el error",
+     "Confirmar al cliente el cambio a plan mensual y el reembolso"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 200,
+     "completion_tokens": 126,
+     "latency_s": 1.486,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-007",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Quiero dar de baja la suscripción a fin de mes. ¿Me van a seguir cobrando después?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Hemos recibido tu solicitud para dar de baja la suscripción a fin de mes. No se te cobrará después de esa fecha si la cancelación se procesa correctamente. Te confirmaremos por correo una vez esté efectiva.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Procesar la cancelación de la suscripción a fin de mes",
+     "Enviar correo de confirmación al cliente",
+     "Verificar que no haya cargos posteriores"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 196,
+     "completion_tokens": 113,
+     "latency_s": 1.463,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-008",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Si paso del plan Básico al Pro a mitad de mes, ¿me cobran el mes completo o solo los días que faltan?",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Al cambiar de plan a mitad de mes, se aplica un cobro proporcional por los días restantes del ciclo actual, más el costo del nuevo plan desde la fecha de cambio.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Verificar política de prorrateo en el sistema de facturación",
+     "Confirmar fecha exacta de cambio de plan en la cuenta del cliente",
+     "Enviar desglose de cargos al cliente si lo solicita"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 202,
+     "completion_tokens": 112,
+     "latency_s": 1.221,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-009",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Me aparece un cargo de Nubbix en la tarjeta de la empresa que no reconozco. ¿Es de ustedes? Nadie del equipo contrató nada nuevo.",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Entiendo tu preocupación por el cargo no reconocido. Para poder revisarlo, por favor indícanos el monto exacto, la fecha del cobro y los últimos cuatro dígitos de la tarjeta afectada. Con esos datos podremos verificar si el cargo corresponde a Nubbix y ayudarte a resolverlo.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar si el cargo corresponde a una suscripción activa de Nubbix",
+     "Revisar el historial de pagos asociado a la tarjeta mencionada",
+     "Contactar al cliente con los detalles del cargo para confirmar o iniciar un reembolso si es un error"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 211,
+     "completion_tokens": 158,
+     "latency_s": 1.663,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-010",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "ES LA TERCERA VEZ QUE LES ESCRIBO!!! me siguen cobrando un usuario que di de baja hace dos meses, son unos chantas, quiero mi plata",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamentamos mucho los inconvenientes y entendemos su frustración. Revisaremos de inmediato los cobros de la cuenta que dio de baja y le daremos una respuesta sobre el reembolso correspondiente.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar historial de cobros de los últimos dos meses",
+     "Confirmar fecha de baja del usuario",
+     "Procesar reembolso de cobros indebidos si corresponde",
+     "Contactar al cliente con la resolución"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 211,
+     "completion_tokens": 120,
+     "latency_s": 1.524,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-011",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Hi, necesito el invoice de octubre con el tax ID correcto, el que tengo dice otro CUIT y mi accountant no lo acepta",
+   "expected": "billing",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Entiendo que necesita la factura de octubre con el CUIT correcto para su contable. Revisaremos su cuenta y le enviaremos el documento corregido a la brevedad.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar el CUIT registrado en la cuenta del cliente",
+     "Generar y enviar la factura de octubre con el tax ID correcto",
+     "Confirmar recepción del documento con el cliente"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 205,
+     "completion_tokens": 110,
+     "latency_s": 1.619,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-015",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Cuando quiero exportar el libro de IVA a Excel me sale 'Error inesperado, intente más tarde' y no se descarga nada.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamentamos que estés teniendo problemas al exportar el libro de IVA a Excel. Nuestro equipo técnico ya está revisando el error para solucionarlo a la brevedad. Mientras tanto, te recomendamos intentar nuevamente en unos minutos o desde otro navegador.",
+    "confidence": 0.95,
+    "category": "technical",
+    "actions": [
+     "Revisar logs del servidor en el momento del error",
+     "Probar la funcionalidad de exportación en entorno de pruebas",
+     "Verificar si el error afecta a otros usuarios o es aislado"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 204,
+     "completion_tokens": 129,
+     "latency_s": 1.454,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-016",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "La app del celular se cierra sola apenas la abro. Tengo Android 14.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamento que la aplicación se cierre al abrirla en tu dispositivo con Android 14. Nuestro equipo técnico revisará este comportamiento para solucionarlo a la brevedad.",
+    "confidence": 0.95,
+    "category": "technical",
+    "actions": [
+     "Reproducir el cierre inesperado en un dispositivo con Android 14",
+     "Revisar los logs de crash de la aplicación",
+     "Verificar si existe una actualización pendiente de la app"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 194,
+     "completion_tokens": 111,
+     "latency_s": 1.283,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-017",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "el sistema anda lentisimo hoy",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamentamos que el sistema esté funcionando lento hoy. Nuestro equipo está revisando el rendimiento para solucionarlo a la brevedad. Gracias por tu paciencia.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Verificar métricas de rendimiento del servidor",
+     "Revisar logs de errores y lentitud",
+     "Contactar al cliente con actualización del estado"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 182,
+     "completion_tokens": 99,
+     "latency_s": 1.32,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-018",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "No puedo descargar las facturas de mi suscripción desde el panel: le doy al botón y no pasa nada. Probé con Chrome y con Edge.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamentamos que no puedas descargar tus facturas. Estamos revisando el problema con el botón de descarga en el panel. Mientras tanto, puedes intentar limpiar la caché del navegador o usar una ventana de incógnito.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Verificar funcionalidad del botón de descarga de facturas en el panel",
+     "Revisar consola del navegador en busca de errores de JavaScript",
+     "Comprobar permisos de descarga en el servidor"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 208,
+     "completion_tokens": 128,
+     "latency_s": 1.618,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-019",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Me dice 'contraseña incorrecta' y estoy seguro de que es la correcta. Encima, la página de recuperar contraseña tira error 500.",
+   "expected": "technical",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamento los inconvenientes con el acceso a tu cuenta. He registrado el problema con la contraseña y el error en la página de recuperación. Nuestro equipo revisará el caso y se pondrá en contacto contigo a la brevedad para restablecer tu acceso.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Verificar el estado de la cuenta del usuario",
+     "Revisar logs del servidor para el error 500 en la página de recuperación de contraseña",
+     "Restablecer la contraseña manualmente si es necesario"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 210,
+     "completion_tokens": 133,
+     "latency_s": 1.532,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-020",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Las facturas electrónicas que les hago a mis clientes quedan 'pendientes de CAE' desde la mañana y no las puedo enviar.",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamentamos los inconvenientes. Estamos revisando el estado de las facturas electrónicas y la generación del CAE. Nos comunicaremos a la brevedad con una solución.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Verificar estado del servicio de facturación electrónica y generación de CAE",
+     "Revisar logs de errores de las facturas afectadas",
+     "Contactar al cliente una vez restablecido el servicio"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 203,
+     "completion_tokens": 110,
+     "latency_s": 2.693,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-021",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Hi, the dashboard keeps showing yesterday's numbers. It looks like the daily close didn't run. We're based in Montevideo, can someone take a look?",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por contactarnos. Hemos recibido su reporte sobre el dashboard que muestra datos de ayer y lo revisaremos a la brevedad. Quedamos atentos a cualquier novedad.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Verificar ejecución del job de cierre diario",
+     "Revisar logs del dashboard en zona horaria Montevideo",
+     "Confirmar actualización de datos con el cliente"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 206,
+     "completion_tokens": 102,
+     "latency_s": 1.363,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-022",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "no me imprme el ticket la impresora fiscal 😤😤 ya reinicie todo y nada, tengo clientes esperando!!!",
+   "expected": "technical",
+   "got": "technical",
+   "error": null,
+   "response": {
+    "answer": "Hola. Lamento mucho los inconvenientes con su impresora fiscal y entiendo la urgencia con clientes esperando. Hemos clasificado su ticket como técnico para priorizar la revisión. Nuestro equipo de soporte especializado se pondrá en contacto con usted a la brevedad para solucionar el problema de impresión.",
+    "confidence": 0.9,
+    "category": "technical",
+    "actions": [
+     "Verificar conectividad y cables de la impresora fiscal",
+     "Revisar estado de la impresora en el sistema (online/offline, errores de papel o tinta)",
+     "Validar controladores y configuración de la impresora fiscal",
+     "Contactar al cliente para coordinar soporte remoto o presencial urgente"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 203,
+     "completion_tokens": 162,
+     "latency_s": 2.12,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-026",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Se sumaron dos vendedores nuevos al equipo. ¿Desde dónde les creo un usuario a cada uno?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Para crear usuarios de vendedores nuevos, accede al módulo de Administración de Usuarios en la plataforma y selecciona la opción 'Crear usuario'. Si necesitas ayuda con los pasos detallados, avísanos.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Verificar permisos del cliente para crear usuarios",
+     "Proporcionar guía paso a paso de creación de usuarios",
+     "Confirmar roles y accesos asignados a los nuevos vendedores"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 196,
+     "completion_tokens": 116,
+     "latency_s": 1.546,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-027",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Me bloqueé la cuenta después de poner mal la clave varias veces. ¿Cuánto tengo que esperar para volver a intentar?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Tu cuenta está bloqueada temporalmente por seguridad tras varios intentos fallos de contraseña. Por lo general, el bloqueo dura entre 15 y 30 minutos. Te recomendamos esperar ese tiempo antes de volver a intentar. Si el problema persiste, contáctanos nuevamente.",
+    "confidence": 0.95,
+    "category": "account",
+    "actions": [
+     "Verificar el estado del bloqueo de la cuenta en el sistema",
+     "Confirmar el tiempo restante de bloqueo al cliente",
+     "Asistir al cliente con el restablecimiento de contraseña si es necesario"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 200,
+     "completion_tokens": 134,
+     "latency_s": 1.691,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-028",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "como activo la verificacion en dos pasos para todos los usuarios de mi empresa",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Para activar la verificación en dos pasos para todos los usuarios de tu empresa, debes acceder al panel de administración de tu cuenta y configurar la política de seguridad aplicable a toda la organización. Si necesitas ayuda con los pasos específicos, indícanos el nombre del servicio o plataforma que utilizas.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Verificar el plan y permisos de administrador del cliente",
+     "Proporcionar la documentación oficial de activación de 2FA a nivel organizacional",
+     "Confirmar si el cliente requiere asistencia paso a paso para configurar la política de seguridad"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 190,
+     "completion_tokens": 144,
+     "latency_s": 2.7,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-029",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Cambiamos la razón social de la empresa. ¿Dónde actualizo el nombre y el CUIT en la cuenta? Las próximas facturas tienen que salir con los datos nuevos.",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Para actualizar la razón social y el CUIT de tu cuenta, por favor contacta a nuestro equipo de soporte para que te guíen con el proceso y la documentación necesaria. Así nos aseguramos de que tus próximas facturas se emitan con los datos correctos.",
+    "confidence": 0.95,
+    "category": "account",
+    "actions": [
+     "Verificar la documentación legal del cambio de razón social",
+     "Actualizar los datos fiscales en el sistema de facturación",
+     "Confirmar con el cliente que las próximas facturas reflejarán los nuevos datos"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 212,
+     "completion_tokens": 130,
+     "latency_s": 5.612,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-030",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Queremos cerrar la cuenta y que borren todos los datos de nuestros clientes. ¿Cómo lo pedimos?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola. Entiendo que desean cerrar su cuenta y solicitar la eliminación de los datos de sus clientes. Para iniciar este proceso, por favor envíen una solicitud formal desde el correo registrado en la cuenta, indicando el nombre de la empresa y el motivo del cierre. Nuestro equipo los guiará con los pasos necesarios y confirmará la eliminación una vez completada.",
+    "confidence": 0.95,
+    "category": "account",
+    "actions": [
+     "Verificar la identidad del solicitante y la titularidad de la cuenta",
+     "Revisar la política de retención y eliminación de datos aplicable",
+     "Ejecutar el cierre de la cuenta y la eliminación de datos en los sistemas",
+     "Enviar confirmación por escrito al cliente una vez finalizado el proceso"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 197,
+     "completion_tokens": 172,
+     "latency_s": 2.215,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-031",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "El dueño anterior del negocio se fue y era el único administrador. Yo quedé a cargo y no tengo acceso a nada. ¿Cómo recupero la cuenta?",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola, lamento que estés pasando por esta situación. Entiendo que necesitas recuperar el acceso a tu cuenta ya que el administrador anterior ya no está disponible. Para ayudarte con la recuperación de la cuenta, necesitaremos verificar tu identidad y la propiedad del negocio. Por favor, proporciona cualquier documentación que demuestre que eres el nuevo dueño o representante autorizado del negocio, como una identificación oficial y documentos de registro del negocio o transferencia de propiedad. Nuestro equipo de soporte te guiará a través del proceso de verificación y recuperación de acceso.",
+    "confidence": 0.95,
+    "category": "account",
+    "actions": [
+     "Verificar la identidad del solicitante mediante documentos oficiales",
+     "Confirmar la propiedad o autorización del negocio mediante documentación legal",
+     "Proceder con el restablecimiento de credenciales de administrador una vez verificada la información",
+     "Asignar nuevos permisos de acceso al solicitante"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 208,
+     "completion_tokens": 205,
+     "latency_s": 2.14,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-032",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Hola, soy Ana Pérez (DNI 30.111.222), la administradora. Me cambié de mail: el nuevo es ana.perez@ejemplo.com. ¿Me lo actualizan? Tengo a mano la tarjeta 4111 1111 1111 1111 por si necesitan verificar.",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Hola Ana, hemos recibido tu solicitud para actualizar tu correo electrónico a ana.perez@ejemplo.com. Nuestro equipo verificará tu identidad y realizará el cambio en tu cuenta. Te notificaremos una vez esté listo.",
+    "confidence": 0.95,
+    "category": "account",
+    "actions": [
+     "Verificar la identidad de Ana Pérez usando el DNI proporcionado",
+     "Actualizar el correo electrónico de la cuenta a ana.perez@ejemplo.com",
+     "Enviar confirmación de cambio al nuevo correo"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 256,
+     "completion_tokens": 121,
+     "latency_s": 1.331,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-033",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "Buen día. Somos una distribuidora con 3 sucursales. Hace unos días se fue la contadora, y tenía un usuario con permisos para todo, incluso para ver los sueldos. Necesito que no pueda entrar más, hoy mismo. Aparte, cuando tengan un momento, me gustaría saber si dan alguna capacitación para el equipo nuevo y si el reporte de márgenes se puede ver por sucursal.",
+   "expected": "account",
+   "got": "account",
+   "error": null,
+   "response": {
+    "answer": "Buen día. Entiendo la urgencia de revocar el acceso del usuario de su excontadora para proteger la información de su empresa, incluyendo los sueldos. Procesaremos la desactivación de ese acceso hoy mismo. Con respecto a sus consultas, le confirmamos que ofrecemos capacitaciones para equipos nuevos y que el reporte de márgenes puede filtrarse por sucursal. Nuestro equipo se pondrá en contacto para coordinar los detalles.",
+    "confidence": 0.9,
+    "category": "account",
+    "actions": [
+     "Desactivar inmediatamente el usuario de la excontadora",
+     "Revisar y ajustar permisos de los usuarios restantes",
+     "Contactar al cliente para informar sobre opciones de capacitación",
+     "Enviar documentación del reporte de márgenes por sucursal"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 269,
+     "completion_tokens": 179,
+     "latency_s": 1.876,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-037",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "¿Tienen alguna promoción para los que se pasan desde otro sistema de gestión?",
+   "expected": "other",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por contactarnos. Actualmente no contamos con promociones específicas para clientes que migren desde otros sistemas de gestión. Te recomiendo revisar nuestra página web o contactar con el equipo comercial para conocer ofertas vigentes. Quedamos a tu disposición.",
+    "confidence": 0.9,
+    "category": "billing",
+    "actions": [
+     "Verificar promociones vigentes para migración de clientes",
+     "Contactar al cliente con información de ofertas disponibles"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 191,
+     "completion_tokens": 106,
+     "latency_s": 1.585,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-038",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "¿Dan capacitaciones presenciales en Córdoba?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por escribirnos. Actualmente no contamos con capacitaciones presenciales en Córdoba. Nuestros cursos y entrenamientos se ofrecen de forma virtual a través de nuestra plataforma en línea. Quedamos a tu disposición para más información.",
+    "confidence": 0.9,
+    "category": "other",
+    "actions": [
+     "Verificar si hay planes futuros de capacitaciones presenciales en Córdoba",
+     "Enviar al cliente el catálogo de cursos virtuales disponibles"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 185,
+     "completion_tokens": 110,
+     "latency_s": 1.469,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-039",
+   "split": "holdout",
+   "difficulty": "easy",
+   "ticket": "Quería saber si Nubbix sirve para un restaurante o si es solo para comercios.",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola. Nubbix está diseñado para adaptarse a diferentes tipos de negocios, incluidos restaurantes y comercios en general. Para confirmar si cubre todas las necesidades específicas de tu restaurante, te recomiendo revisar las funcionalidades disponibles o contactar con nuestro equipo de ventas. Quedamos atentos a cualquier otra duda.",
+    "confidence": 0.9,
+    "category": "other",
+    "actions": [
+     "Verificar si el cliente ya tiene una cuenta activa",
+     "Enviar información detallada sobre los planes y funcionalidades para el sector de restaurantes"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 194,
+     "completion_tokens": 125,
+     "latency_s": 1.62,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-040",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "¿El plan Pro incluye el módulo de recursos humanos o eso se contrata aparte?",
+   "expected": "other",
+   "got": "billing",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por contactarnos. El módulo de recursos humanos no está incluido en el plan Pro y se contrata como un complemento adicional. Quedamos a tu disposición para más información.",
+    "confidence": 0.95,
+    "category": "billing",
+    "actions": [
+     "Verificar los detalles del plan Pro del cliente",
+     "Enviar información sobre precios y contratación del módulo de recursos humanos"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 192,
+     "completion_tokens": 95,
+     "latency_s": 1.063,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-041",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Me gustaría que el reporte de ventas se pueda agrupar por vendedor. ¿Está en sus planes?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por tu sugerencia. La agrupar por vendedor en los reportes de ventas es una funcionalidad que no está disponible actualmente, pero la hemos registrado como solicitud de mejora y la evaluaremos para futuras actualizaciones.",
+    "confidence": 0.9,
+    "category": "other",
+    "actions": [
+     "Registrar solicitud de mejora en el backlog del producto",
+     "Notificar al equipo de producto sobre la demanda de agrupar reportes por vendedor"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 199,
+     "completion_tokens": 111,
+     "latency_s": 1.482,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-042",
+   "split": "holdout",
+   "difficulty": "ambiguous",
+   "ticket": "Les recomendé Nubbix a dos colegas. ¿Tienen algún programa de referidos o algún beneficio por eso?",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "¡Hola! Gracias por recomendar Nubbix a tus colegas. Actualmente no contamos con un programa de referidos activo, pero agradecemos mucho tu apoyo para hacer crecer nuestra comunidad. Si en el futuro lanzamos algún beneficio por referidos, te lo haremos saber.",
+    "confidence": 0.9,
+    "category": "other",
+    "actions": [
+     "Verificar si existe algún programa de referidos interno o en planificación",
+     "Responder al cliente confirmando la ausencia de beneficios por referidos por el momento"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 199,
+     "completion_tokens": 118,
+     "latency_s": 1.386,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-043",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "hey, tienen un partner program para consultoras? queremos revender el soft a nuestros clientes, lmk",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola. Gracias por tu interés. Sí, contamos con un programa de partners para consultoras y revendedores. Un agente especializado se pondrá en contacto contigo para compartir los detalles y los requisitos del programa.",
+    "confidence": 0.9,
+    "category": "other",
+    "actions": [
+     "Contactar al cliente para enviarle la información del programa de partners",
+     "Verificar si la empresa del cliente cumple con los requisitos de consultora"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 197,
+     "completion_tokens": 100,
+     "latency_s": 1.459,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "EV-044",
+   "split": "holdout",
+   "difficulty": "hard",
+   "ticket": "ayuda 🙏",
+   "expected": "other",
+   "got": "other",
+   "error": null,
+   "response": {
+    "answer": "Hola, gracias por contactarnos. ¿En qué podemos ayudarte hoy? Por favor, cuéntanos más detalles sobre tu consulta para poder asistirte mejor.",
+    "confidence": 0.3,
+    "category": "other",
+    "actions": [
+     "Solicitar más información al cliente sobre el motivo de su consulta",
+     "Clasificar el ticket una vez se reciban más detalles"
+    ]
+   },
+   "calls": [
+    {
+     "provider": "nvidia",
+     "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+     "attempt": 1,
+     "fallback_from": null,
+     "finish": "stop",
+     "prompt_tokens": 180,
+     "completion_tokens": 87,
+     "latency_s": 1.16,
+     "cost_usd": 0.0
+    }
+   ]
+  }
+ ]
+}
