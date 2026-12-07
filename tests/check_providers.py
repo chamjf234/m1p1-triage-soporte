@@ -38,6 +38,7 @@ try:
         AnthropicProvider,
         ConfigError,
         NvidiaProvider,
+        OutOfCredit,
         ProviderError,
         ProviderUnavailable,
     )
@@ -181,9 +182,18 @@ check("nvidia: sin usage -> tokens None (no 0: no lo sabemos)", r.prompt_tokens 
 PEDIDO = httpx2.Request("POST", "https://api.ejemplo.com")
 
 
-def error_http(clase, status):
-    """El error que levanta el SDK cuando la API responde con ese código HTTP."""
-    return clase(f"Error code: {status}", response=httpx2.Response(status, request=PEDIDO), body=None)
+def error_http(clase, status, body=None):
+    """El error que levanta el SDK cuando la API responde con ese código HTTP (y ese cuerpo)."""
+    return clase(f"Error code: {status}", response=httpx2.Response(status, request=PEDIDO), body=body)
+
+
+def cuerpo(tipo, codigo=None, mensaje="(texto para humanos)"):
+    """El cuerpo JSON de un error de la API de Claude, con la forma de la doc de errores:
+    error.type dice la categoría y error.details.error_code, si está, la causa exacta."""
+    error = {"type": tipo, "message": mensaje}
+    if codigo:
+        error["details"] = {"error_code": codigo}
+    return {"type": "error", "error": error}
 
 
 def error_de(provider, error_sdk):
@@ -224,6 +234,42 @@ check("nvidia: un error que no es de la API (bug nuestro) sale tal cual", type(e
 # Los dos errores reales más comunes de NVIDIA: rate limit del tier gratuito y 403 ante una key mala.
 check("nvidia: 429 rate limit -> ProviderUnavailable", type(error_de(NvidiaProvider(), error_http(openai.RateLimitError, 429))) is ProviderUnavailable)
 check("nvidia: 403 (lo que NVIDIA responde a una key mala) -> ConfigError", type(error_de(NvidiaProvider(), error_http(openai.PermissionDeniedError, 403))) is ConfigError)
+
+# ---------- Sin crédito -> OutOfCredit (diseño §4) ----------
+# Para el fallback es un ProviderUnavailable más (este proveedor no atiende: se prueba el
+# siguiente). main.py la distingue para salir con 2, porque esperar no carga crédito.
+check("OutOfCredit es subclase de ProviderUnavailable", issubclass(OutOfCredit, ProviderUnavailable))
+# Las clases y los cuerpos son los del SDK 2.17 (_error_classes.py) y la doc de errores de la API.
+for nombre, error_sdk, esperado in [
+    ("402 billing_error", error_http(anthropic.PaymentRequiredError, 402, cuerpo("billing_error")), OutOfCredit),
+    # El tope de gasto mensual llega como 429 rate_limit_error, igual que un rate limit. Solo
+    # error.details.error_code dice que esperar unos segundos no sirve.
+    ("429 enforced_spend_limit_reached",
+     error_http(anthropic.EnforcedSpendLimitReachedError, 429, cuerpo("rate_limit_error", "enforced_spend_limit_reached")),
+     OutOfCredit),
+    ("429 contract_spend_limit_reached",
+     error_http(anthropic.ContractSpendLimitReachedError, 429, cuerpo("rate_limit_error", "contract_spend_limit_reached")),
+     OutOfCredit),
+    # Un 429 con código que SÍ es transitorio: el ramp limit pide esperar (trae retry-after).
+    ("429 ramp_limit_exceeded",
+     error_http(anthropic.RampLimitExceededError, 429, cuerpo("rate_limit_error", "ramp_limit_exceeded")),
+     ProviderUnavailable),
+    # Un código que no conocemos se trata como su type (lo pide el SDK): un 429 más.
+    ("429 con un error_code desconocido",
+     error_http(anthropic.RateLimitError, 429, cuerpo("rate_limit_error", "codigo_nuevo")),
+     ProviderUnavailable),
+    # El límite de gasto que fija la propia organización da 400 invalid_request_error SIN
+    # código: por tipo y por código es igual a un pedido mal armado. Solo el mensaje lo
+    # distingue, y la doc pide no comparar mensajes. Queda como ProviderError (exit 2, sin fallback).
+    ("400 límite de gasto propio (sin error_code)",
+     error_http(anthropic.BadRequestError, 400,
+                cuerpo("invalid_request_error", mensaje="You have reached your specified API usage limits")),
+     ProviderError),
+]:
+    check(f"claude: {nombre} -> {esperado.__name__}", type(error_de(claude(), error_sdk)) is esperado)
+# El 402 es "Payment Required" en cualquier API: también vale para NVIDIA (SDK de openai).
+check("nvidia: 402 -> OutOfCredit", type(error_de(NvidiaProvider(), error_http(openai.APIStatusError, 402))) is OutOfCredit)
+
 
 # ---------- Configuración incompleta ----------
 for clase, variable in [(AnthropicProvider, "ANTHROPIC_API_KEY"), (AnthropicProvider, "ANTHROPIC_MODEL"),

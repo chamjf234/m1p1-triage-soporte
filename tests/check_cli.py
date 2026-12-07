@@ -17,7 +17,7 @@ import sys
 
 from pydantic import ValidationError
 
-from src.providers import LLMResult
+from src.providers import LLMResult, OutOfCredit
 from src.schemas import TriageResponse
 
 # Entorno "real": sin PYTHONIOENCODING ni PYTHONUTF8. Algunas terminales (y las
@@ -97,7 +97,8 @@ r = run("hola", "--provider", "anthropic", ANTHROPIC_BASE_URL="http://127.0.0.1:
 falla_limpio("proveedor inalcanzable", r, 1, b"Retrying request")
 check("proveedor inalcanzable -> stderr dice 'ERROR anthropic: Connection'", b"ERROR anthropic: Connection" in r.stderr, r.stderr)
 
-# 4. Lo que no se puede provocar de verdad: un refusal y un contrato incumplido 3 veces.
+# 4. Lo que no se puede provocar de verdad: un refusal, un contrato incumplido 3 veces y
+#    un proveedor sin crédito.
 #    Corremos main() en este mismo proceso con un proveedor falso en el registro. main.py
 #    no se entera: solo instancia la clase del registro y se la pasa a triage(), que usa
 #    complete() (inversión de dependencias, M0L1).
@@ -125,10 +126,33 @@ def codigo_con(texto, finish):
         return repr(error)
 
 
+def proveedor_que_levanta(excepcion):
+    """Una clase de proveedor falso cuyo complete() siempre levanta `excepcion`."""
+
+    class Falso:
+        def complete(self, messages, schema):
+            raise excepcion
+
+    return Falso
+
+
+def codigo_si_levanta(excepcion):
+    """Código de salida de main() si el proveedor levanta siempre `excepcion`."""
+    cli.PROVIDERS["falso"] = proveedor_que_levanta(excepcion)
+    sys.argv = ["src.main", "hola", "--provider", "falso"]
+    try:
+        return cli.main()
+    except (Exception, SystemExit) as error:  # una excepción cuenta como FALLA, sin cortar la spec
+        return repr(error)
+
+
 resultado = codigo_con("", "refusal")
 check("refusal -> exit 3", resultado == 3, repr(resultado).encode())
 resultado = codigo_con('{"category": "Billing"}', "stop")
 check("contrato incumplido 3 veces -> exit 2", resultado == 2, repr(resultado).encode())
+# OutOfCredit es un ProviderUnavailable, pero sale con 2: esperar no carga crédito.
+resultado = codigo_si_levanta(OutOfCredit("anthropic: 402 billing_error (simulado)"))
+check("sin crédito -> exit 2 (esperar no carga crédito)", resultado == 2, repr(resultado).encode())
 
 
 # ---------- Reporte ----------

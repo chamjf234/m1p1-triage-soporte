@@ -22,10 +22,21 @@ from openai import OpenAI
 
 
 class ProviderUnavailable(Exception):
-    """El proveedor no puede atender AHORA: sin conexión, timeout, 408, 409, 429 o 5xx, y
-    su SDK ya se rindió (reintentó con backoff, o la API le indicó no reintentar o esperar
-    demasiado). Es transitorio: más tarde puede andar, y en la fase 3 se prueba el siguiente
-    proveedor. main.py sale con código 1."""
+    """Este proveedor no puede atender el pedido, pero otro podría: sin conexión, timeout,
+    408, 409, 429 o 5xx, y su SDK ya se rindió (reintentó con backoff, o la API le indicó no
+    reintentar o esperar demasiado). Casi siempre es transitorio: más tarde puede andar, y
+    main.py sale con código 1. La excepción es su subclase OutOfCredit: esperar no la arregla."""
+
+
+class OutOfCredit(ProviderUnavailable):
+    """El proveedor no atiende porque se acabó el crédito o se llegó al tope de gasto del
+    tier o del contrato (un 429 con error_code; el límite que fija la propia organización
+    llega como 400 sin código y queda como ProviderError).
+
+    Es subclase de ProviderUnavailable porque, para el fallback, es lo mismo: este proveedor
+    no puede atender, y en la tarea 2 triage.py va a probar el siguiente proveedor de la
+    cadena. Para quien llama no: esperar no carga crédito. Por eso main.py la atrapa ANTES
+    que a su clase base y sale con código 2."""
 
 
 class ConfigError(Exception):
@@ -39,15 +50,27 @@ class ProviderError(Exception):
     tampoco lo arreglaría. main.py sale con código 2."""
 
 
+# error.details.error_code que dicen "sin crédito" aunque el status sea 429, el mismo de un
+# rate limit (doc de errores de la API y SDK 2.17, _error_classes.py). No es cualquier
+# código: ramp_limit_exceeded también llega con 429, y ese sí se arregla esperando.
+SPEND_LIMIT_CODES = ("enforced_spend_limit_reached", "contract_spend_limit_reached")
+
+
 def _translate(error: Exception, provider: str) -> Exception:
     """Traduce un error de cualquiera de los dos SDKs a uno nuestro (diseño §4).
 
     Sirve para los dos porque comparten la forma: un error HTTP trae status_code, y uno de
-    conexión o de timeout no trae ninguno. Así main.py atrapa nuestras 3 clases y no
+    conexión o de timeout no trae ninguno. Así main.py atrapa nuestras clases y no
     depende de anthropic ni de openai.
     """
     status = getattr(error, "status_code", None)
     message = f"{provider}: {error}"
+    # El crédito va primero, porque el status solo no alcanza: el tope de gasto mensual es un
+    # 429, como un rate limit, y lo distingue el error_code del cuerpo (el SDK de anthropic lo
+    # deja en error.error_code; los errores de openai no tienen ese atributo). 402 es "Payment
+    # Required" en cualquier API (en la de Claude, error.type billing_error).
+    if status == 402 or getattr(error, "error_code", None) in SPEND_LIMIT_CODES:
+        return OutOfCredit(message)
     # Son los mismos casos que reintentan los dos SDKs: si el error llegó hasta acá, el SDK
     # ya se rindió.
     if status is None or status in (408, 409, 429) or status >= 500:

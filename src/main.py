@@ -14,8 +14,8 @@ Códigos de salida (diseño §4; la versión CLI de los códigos HTTP de M1L3):
     0  OK: el JSON del contrato está en stdout.
     1  El proveedor no estuvo disponible (caído, saturado o sin conexión): reintentar
        más tarde.
-    2  Hay que corregir algo (el ticket, la configuración, el código o el prompt):
-       reintentar igual no sirve.
+    2  Hay que corregir algo (el ticket, la configuración, el crédito, el código o el
+       prompt): reintentar igual no sirve.
     3  El modelo se negó a responder: derivar el ticket a un humano.
 
 Pendiente:
@@ -33,7 +33,14 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from src.prompts import available_versions, load_prompt
-from src.providers import AnthropicProvider, ConfigError, NvidiaProvider, ProviderError, ProviderUnavailable
+from src.providers import (
+    AnthropicProvider,
+    ConfigError,
+    NvidiaProvider,
+    OutOfCredit,
+    ProviderError,
+    ProviderUnavailable,
+)
 from src.triage import ContractError, InvalidTicketError, ModelRefusal, triage
 
 # Cargamos .env con ruta EXPLÍCITA (M1P1/.env). Sin ruta, load_dotenv() la busca
@@ -90,11 +97,15 @@ def main() -> int:
     args = parse_args()
     # Cada error tipado sale con su código (tabla en el docstring). Un error que no está
     # acá es un bug, y conviene que termine con traceback: es lo que hay que mirar.
-    # Las subclases van antes que su base: en la fase 3, OutOfCredit (subclase de
-    # ProviderUnavailable) necesita su propio except antes del de ProviderUnavailable.
+    # Las subclases van antes que su base: un except atrapa también a las subclases, y gana
+    # el primero que coincide. Con OutOfCredit abajo de ProviderUnavailable, saldría con 1
+    # ("reintentar más tarde"), y esperar no carga crédito.
     try:
         provider = PROVIDERS[args.provider]()
         response = triage(args.ticket, provider, load_prompt(args.prompt))
+    except OutOfCredit as error:
+        log.error("%s", error)
+        return 2
     except ProviderUnavailable as error:
         log.error("%s", error)
         return 1
