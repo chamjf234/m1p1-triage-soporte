@@ -57,7 +57,7 @@ log = logging.getLogger("src.main")
 
 # Registro de proveedores: nombre (en --provider y en LLM_PROVIDERS) -> clase. Sumar Claude en la fase 1 fue
 # una línea acá: el resto de main.py no cambió. main.py le pasa la clase a triage(), que la
-# construye cuando le toca y solo usa complete().
+# construye cuando le toca y usa name, model y complete().
 PROVIDERS = {
     "anthropic": AnthropicProvider,
     "nvidia": NvidiaProvider,

@@ -130,8 +130,8 @@ check("fallback real -> respondió NVIDIA", b"intento 1/3 |" in r.stderr, r.stde
 # 4. Lo que no se puede provocar de verdad: un refusal, un contrato incumplido 3 veces, un
 #    proveedor sin crédito y los errores de una cadena.
 #    Corremos main() en este mismo proceso con un proveedor falso en el registro. main.py
-#    no se entera: le pasa la clase del registro a triage(), que la construye y solo usa
-#    complete() (inversión de dependencias, M0L1).
+#    no se entera: le pasa la clase del registro a triage(), que la construye y usa
+#    name, model y complete() (inversión de dependencias, M0L1).
 # Acá y no arriba: al importarse, src.main carga el .env en ESTE proceso. Si pasara antes de
 # armar ENV_BASE, los subprocesos heredarían las keys, y no notaríamos un main.py que no
 # encuentra su .env.
@@ -147,6 +147,8 @@ def codigo_con(texto, finish):
     """Código de salida de main() si el modelo responde siempre `texto`, con ese finish."""
 
     class ProveedorFalso:
+        name = model = "falso"  # triage los pone en cada registro de métricas
+
         def complete(self, messages, schema):
             return LLMResult(text=texto, finish=finish, provider="falso", model="falso",
                              prompt_tokens=0, completion_tokens=0, latency_s=0.0)
@@ -163,6 +165,8 @@ def proveedor_que_levanta(excepcion):
     """Una clase de proveedor falso cuyo complete() siempre levanta `excepcion`."""
 
     class Falso:
+        name = model = "falso"  # triage los pone en cada registro de métricas
+
         def complete(self, messages, schema):
             raise excepcion
 

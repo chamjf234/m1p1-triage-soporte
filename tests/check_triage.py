@@ -2,14 +2,15 @@
 falla con errores tipados.
 
 No llama a ninguna API: usa proveedores falsos que devuelven respuestas guionadas. Así se
-prueba la LÓGICA de reintentos y de fallback gratis, rápido y siempre igual (un LLM real no
-falla a pedido).
+prueba la LÓGICA de reintentos, de fallback y de lo que se informa a las métricas gratis,
+rápido y siempre igual (un LLM real no falla a pedido).
 
 Correr desde la carpeta M1P1 (con el .venv activado):
     python -m tests.check_triage
 """
 import logging
 import sys
+import time
 
 try:
     from src.providers import ConfigError, LLMResult, OutOfCredit, ProviderError, ProviderUnavailable
@@ -36,11 +37,16 @@ class FakeProvider:
 
     Cada respuesta es un texto (el modelo terminó normal: finish="stop"), una tupla
     (texto, finish) para simular un corte por largo o un refusal, o una excepción, que se
-    levanta como lo haría un proveedor real (por ejemplo, ProviderUnavailable).
+    levanta como lo haría un proveedor real (por ejemplo, ProviderUnavailable). name distingue
+    a los proveedores de una cadena en las métricas.
     """
 
-    def __init__(self, *respuestas):
+    def __init__(self, *respuestas, name="fake"):
         self.respuestas = respuestas
+        # Como un proveedor real: name y model van en cada línea de métricas, también en las
+        # llamadas que fallan, donde no hay un LLMResult del que sacarlos.
+        self.name = name
+        self.model = "fake"
         self.systems = []  # system prompt de cada llamada, en orden
         self.users = []  # mensaje del usuario de cada llamada
         self.schemas = []  # schema que pidió triage en cada llamada
@@ -226,6 +232,97 @@ check("el primero reintentó con el aviso antes de caerse", len(primero.systems)
 check("el segundo arranca con el system original, sin el aviso del primero",
       segundo.systems[:1] == [PROMPT["system"]])
 check("el segundo también reintenta su contrato (2 llamadas)", len(segundo.systems) == 2)
+
+
+# ---------- 10. Lo que triage() le informa a las métricas (fase 4, diseño §6) ----------
+def con_metricas(*cadena, ticket=TICKET):
+    """(lo que triage() le pasó a record, en orden; la respuesta o el error que salió)."""
+    llamadas = []
+    try:
+        salida = triage(ticket, list(cadena), PROMPT, llamadas.append)
+    except Exception as error:  # el error importa: varios casos lo comparan
+        salida = error
+    return llamadas, salida
+
+
+def errores(llamadas):
+    """El campo error de cada llamada (None si no lo informó: la respuesta se usó)."""
+    return [c.get("error") for c in llamadas]
+
+
+# 10a. La llamada que responde: todo lo que se sabe de ella, y nada más. Sin el ticket ni la
+#      respuesta: metrics.jsonl se sube a un repo público (M1L4, Manejo de PII).
+llamadas, _ = con_metricas(FakeProvider(VALIDA))
+check("válida -> 1 registro con lo que pasó en la llamada, sin el ticket ni la respuesta",
+      llamadas == [{"provider": "fake", "model": "fake", "attempt": 1, "fallback_from": None, "finish": "stop",
+                    "prompt_tokens": 1, "completion_tokens": 1, "latency_s": 0.0}])
+
+# 10b. Cada reintento es otra llamada, y otro registro: el error dice por qué hubo que repetirla.
+llamadas, _ = con_metricas(FakeProvider(MAYUSCULA, VALIDA))
+check("inválida y luego válida -> 2 registros, attempt 1 y 2", [c.get("attempt") for c in llamadas] == [1, 2])
+check("inválida y luego válida -> el 1º dice ValidationError y el 2º nada", errores(llamadas) == ["ValidationError", None])
+llamadas, salida = con_metricas(FakeProvider(MAYUSCULA))
+check(f"siempre inválida -> {MAX_ATTEMPTS} registros con ValidationError, y sale ContractError",
+      errores(llamadas) == ["ValidationError"] * MAX_ATTEMPTS and isinstance(salida, ContractError))
+llamadas, _ = con_metricas(FakeProvider(("", "refusal")))
+check("refusal -> 1 registro con finish refusal y error ModelRefusal",
+      [(c.get("finish"), c.get("error")) for c in llamadas] == [("refusal", "ModelRefusal")])
+
+# 10c. Las llamadas que fallan también se registran: sin tokens, pero con su latencia.
+llamadas, _ = con_metricas(FakeProvider(caido(), name="claude"), FakeProvider(VALIDA, name="nvidia"))
+cayo = llamadas[0] if llamadas else {}
+check("fallback -> 2 registros: el que cayó (con su error) y el que respondió",
+      [(c.get("provider"), c.get("error")) for c in llamadas] == [("claude", "ProviderUnavailable"), ("nvidia", None)])
+check("fallback -> el que cayó: sin finish ni tokens, con latency_s medida por triage",
+      cayo.get("error") is not None and cayo.get("finish") is None and cayo.get("prompt_tokens") is None
+      and isinstance(cayo.get("latency_s"), float))
+check("fallback -> fallback_from: None en el primero y el nombre del que cayó en el segundo",
+      [c.get("fallback_from") for c in llamadas] == [None, "claude"])
+llamadas, _ = con_metricas(FakeProvider(sin_credito(), name="claude"), FakeProvider(VALIDA, name="nvidia"))
+check("sin crédito -> el registro dice OutOfCredit, no ProviderUnavailable", errores(llamadas) == ["OutOfCredit", None])
+# fallback_from es el que cayó JUSTO antes, no el primero de la cadena.
+llamadas, _ = con_metricas(FakeProvider(caido(), name="a"), FakeProvider(caido(), name="b"), FakeProvider(VALIDA, name="c"))
+check("cadena de tres -> fallback_from None, a y b", [c.get("fallback_from") for c in llamadas] == [None, "a", "b"])
+# attempt cuenta los intentos con CADA proveedor: vuelve a 1 con el siguiente.
+llamadas, _ = con_metricas(FakeProvider(MAYUSCULA, caido(), name="claude"), FakeProvider(VALIDA, name="nvidia"))
+check("contrato y después caído -> claude 1 y 2, y nvidia 1",
+      [(c.get("provider"), c.get("attempt"), c.get("error")) for c in llamadas]
+      == [("claude", 1, "ValidationError"), ("claude", 2, "ProviderUnavailable"), ("nvidia", 1, None)])
+
+class Lento(FakeProvider):
+    """Un FakeProvider cuya llamada N tarda demoras[N] segundos antes de responder (o caerse)."""
+
+    def __init__(self, demoras, *respuestas, name="fake"):
+        super().__init__(*respuestas, name=name)
+        self.demoras = demoras
+
+    def complete(self, messages, schema):
+        time.sleep(self.demoras[len(self.systems)])
+        return super().complete(messages, schema)
+
+
+# La 1a llamada tarda 0,3 s y no cumple el contrato; la 2a tarda 0,05 s y se cae. La latencia de
+# la que cayo es la de SU llamada: ni 0, ni el reloj suelto, ni sumada a la del intento anterior.
+llamadas, _ = con_metricas(Lento((0.3, 0.05), MAYUSCULA, caido(), name="claude"), FakeProvider(VALIDA, name="nvidia"))
+check("la que cae tarda 0,05 s -> latency_s de esa llamada, medida por triage",
+      len(llamadas) == 3 and 0.04 <= (llamadas[1].get("latency_s") or 0) < 0.25)
+
+# 10d. Un error que corta la cadena también se registra, y sale tal cual (el mismo objeto).
+#      Del error va solo el TIPO: la causa de un error del SDK de Anthropic trae la key en sus
+#      headers (hallazgo 13 de la verificación).
+error_401 = ConfigError("anthropic: Error code: 401 (simulado)")
+causa = Exception("headers: {'authorization': 'Bearer sk-ant-SECRETO'}")
+error_401.__cause__ = causa
+llamadas, salida = con_metricas(FakeProvider(error_401))
+check("401 -> 1 registro con error ConfigError, y el mismo ConfigError sale de triage",
+      errores(llamadas) == ["ConfigError"] and salida is error_401 and salida.__cause__ is causa)
+check("401 -> el registro no trae la causa del error (hallazgo 13)", len(llamadas) == 1 and "SECRETO" not in repr(llamadas))
+
+# 10e. Sin llamada al LLM, no hay registro.
+llamadas, salida = con_metricas(FakeProvider(VALIDA), ticket="   ")
+check("ticket vacío -> 0 registros", llamadas == [] and isinstance(salida, InvalidTicketError))
+llamadas, salida = con_metricas(sin_key, FakeProvider(VALIDA))
+check("al primero le falta la key -> 0 registros (no llegó a llamar)", llamadas == [] and isinstance(salida, ConfigError))
 
 
 # ---------- Reporte ----------
