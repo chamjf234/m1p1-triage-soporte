@@ -7,19 +7,22 @@ Uso (desde la carpeta M1P1, con el .venv activado):
 Si el ticket empieza con "-", se pasa "--" antes; si no, argparse puede leerlo como una opción.
 Por ejemplo, "-hola..." se lee como -h: imprime la ayuda y sale con 0.
 
+Sin --provider, la CLI recorre la cadena de LLM_PROVIDERS (.env), en orden: si un proveedor
+no está disponible, pasa al siguiente. --provider X usa solo X, sin fallback.
+
 stdout lleva SOLO el JSON, para que otro programa lo consuma con un pipe. Todo lo demás
-(una línea por llamada al modelo, reintentos y errores) va a stderr, con logging.
+(una línea por llamada al modelo, reintentos, fallback y errores) va a stderr, con logging.
 
 Códigos de salida (diseño §4; la versión CLI de los códigos HTTP de M1L3):
     0  OK: el JSON del contrato está en stdout.
-    1  El proveedor no estuvo disponible (caído, saturado o sin conexión): reintentar
-       más tarde.
+    1  Ningún proveedor de la cadena estuvo disponible (caído, saturado o sin conexión):
+       reintentar más tarde.
     2  Hay que corregir algo (el ticket, la configuración, el crédito, el código o el
        prompt): reintentar igual no sirve.
     3  El modelo se negó a responder: derivar el ticket a un humano.
+Si hubo fallback, el código es el del último error.
 
 Pendiente:
-    fase 3 -> fallback de Claude a NVIDIA
     fase 4 -> registrar métricas en data/metrics.jsonl
     fase 7 -> guardrails de entrada y salida
 """
@@ -45,20 +48,23 @@ from src.triage import ContractError, InvalidTicketError, ModelRefusal, triage
 
 # Cargamos .env con ruta EXPLÍCITA (M1P1/.env). Sin ruta, load_dotenv() la busca
 # a partir del archivo que la llama y en algunos contextos falla (lo vimos al probar
-# desde stdin). Se hace a nivel de módulo, antes de leer LLM_PROVIDER más abajo.
+# desde stdin). Se hace a nivel de módulo, antes de leer LLM_PROVIDERS más abajo.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 # Nombre fijo y no __name__: con "python -m src.main", __name__ vale "__main__" y el logger
 # quedaría fuera de "src", que es el que main() sube a INFO.
 log = logging.getLogger("src.main")
 
-# Registro de proveedores: nombre en la CLI -> clase. Sumar Claude en la fase 1 fue
+# Registro de proveedores: nombre (en --provider y en LLM_PROVIDERS) -> clase. Sumar Claude en la fase 1 fue
 # una línea acá: el resto de main.py no cambió. main.py le pasa la clase a triage(), que la
 # construye cuando le toca y solo usa complete().
 PROVIDERS = {
     "anthropic": AnthropicProvider,
     "nvidia": NvidiaProvider,
 }
+
+# La cadena por defecto (diseño §5): Claude es el principal y NVIDIA el respaldo.
+DEFAULT_CHAIN = "anthropic,nvidia"
 
 
 def parse_args() -> argparse.Namespace:
@@ -73,16 +79,24 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--provider",
         choices=PROVIDERS,  # argparse rechaza cualquier valor de la línea de comandos que no esté en el dict
-        # Claude es el principal (fase 1); LLM_PROVIDER en .env puede cambiarlo.
-        default=os.getenv("LLM_PROVIDER", "anthropic"),
-        help="Proveedor de LLM (default: LLM_PROVIDER en .env).",
+        help="Usa SOLO este proveedor, sin fallback (para depurar y para las evals). "
+        f"Sin --provider se recorre la cadena de LLM_PROVIDERS (default: {DEFAULT_CHAIN}).",
     )
     args = parser.parse_args()
-    # argparse valida choices solo en lo que llega por la línea de comandos, NO en el
-    # default: un LLM_PROVIDER=foo en .env terminaba en KeyError (hallazgo 2 de la
-    # verificación). parser.error imprime el uso y sale con 2, como cualquier error de uso.
-    if args.provider not in PROVIDERS:
-        parser.error(f"LLM_PROVIDER={args.provider!r} no es válido; opciones: {', '.join(PROVIDERS)}")
+    if args.provider:
+        # --provider gana sobre el .env y deja la cadena en un solo proveedor (diseño §5):
+        # una corrida de evals no puede mezclar dos modelos (D4).
+        args.chain = [args.provider]
+    else:
+        # Todo lo que viene de .env llega como texto (M0L2, Variables de entorno): la cadena
+        # es "anthropic,nvidia" y la partimos por las comas. Vacía cuenta como no definida.
+        args.chain = [name.strip() for name in (os.getenv("LLM_PROVIDERS") or DEFAULT_CHAIN).split(",")]
+        # argparse no valida variables de entorno: un nombre desconocido terminaría en un
+        # KeyError, como pasaba con LLM_PROVIDER (hallazgo 2 de la verificación). parser.error
+        # imprime el uso y sale con 2, como cualquier error de uso.
+        unknown = [name for name in args.chain if name not in PROVIDERS]
+        if unknown:
+            parser.error(f"LLM_PROVIDERS tiene proveedores desconocidos {unknown}; opciones: {', '.join(PROVIDERS)}")
     return args
 
 
@@ -96,17 +110,20 @@ def main() -> int:
         logging.getLogger(name).setLevel(logging.INFO)
 
     args = parse_args()
+    # Pasamos las CLASES, no proveedores ya construidos: triage() construye cada uno recién
+    # cuando le toca (hallazgo 15 de la verificación).
+    chain = [PROVIDERS[name] for name in args.chain]
     # Cada error tipado sale con su código (tabla en el docstring). Un error que no está
     # acá es un bug, y conviene que termine con traceback: es lo que hay que mirar.
     # Las subclases van antes que su base: un except atrapa también a las subclases, y gana
     # el primero que coincide. Con OutOfCredit abajo de ProviderUnavailable, saldría con 1
     # ("reintentar más tarde"), y esperar no carga crédito.
     try:
-        # Provisorio hasta la tarea 3: una cadena de un solo proveedor, sin fallback. Va la
-        # CLASE, no el proveedor ya construido: triage() lo construye cuando le toca.
-        response = triage(args.ticket, [PROVIDERS[args.provider]], load_prompt(args.prompt))
+        response = triage(args.ticket, chain, load_prompt(args.prompt))
     except OutOfCredit as error:
-        log.error("%s", error)
+        # Prefijo fijo: con un 402, NVIDIA solo dice "Error code: 402". main() ya sabe la causa
+        # (sin crédito o tope de gasto) y la dice, en vez de depender del texto del proveedor.
+        log.error("sin crédito o tope de gasto: %s", error)
         return 2
     except ProviderUnavailable as error:
         log.error("%s", error)
