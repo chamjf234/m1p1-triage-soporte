@@ -18,8 +18,8 @@ Qué hace, en orden:
 
 Si el proveedor no está disponible o la configuración está mal (caído, sin crédito, key inválida),
 la corrida se corta: queda guardada con los casos terminados, marcada como incompleta, y el runner
-sale con 1. Un caso que el modelo no respondió bien (contrato incumplido o refusal) es un fallo de
-ESE caso, y la corrida sigue.
+sale con 1. Un caso que el modelo no respondió bien (contrato incumplido) o que se derivó a un humano
+(un refusal o un guardrail de la fase 7) es un fallo de ESE caso, y la corrida sigue.
 """
 import argparse
 import hashlib
@@ -36,7 +36,7 @@ from src.main import PROVIDERS  # importar main.py también carga el .env: las k
 from src.metrics import cost_usd, prompt_hash
 from src.prompts import available_versions, load_prompt
 from src.providers import ConfigError, ProviderError, ProviderUnavailable
-from src.triage import ContractError, InvalidTicketError, ModelRefusal, triage
+from src.triage import ContractError, Derivation, InvalidTicketError, triage
 
 # Calculada desde este archivo, como DATASET_PATH: funciona desde cualquier carpeta.
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
@@ -58,9 +58,10 @@ def run_case(case, make_provider, prompt: dict) -> dict:
     try:
         # Una cadena de UN proveedor: sin fallback (D4 del diseño).
         response = triage(case.ticket, [make_provider], prompt, record)
-    except (ContractError, ModelRefusal) as failure:
-        # El modelo respondió, pero no sirve: es un fallo de ESTE caso, no de la corrida. Va solo
-        # el tipo, como en las métricas: lo demás está en calls.
+    except (ContractError, Derivation) as failure:
+        # El modelo respondió, pero no sirve, o el ticket se derivó (InputBlocked, ModelRefusal u
+        # OutputBlocked): es un fallo de ESTE caso, no de la corrida. Va solo el tipo, como en las
+        # métricas: lo demás está en calls. Así el reporte cuenta cada derivación aparte.
         error = type(failure).__name__
     return {
         "id": case.id,
@@ -99,7 +100,10 @@ def run(cases: list, provider: str, version: str, number: int, split: str, exam_
         for i, case in enumerate(cases, start=1):
             result = run_case(case, PROVIDERS[provider], prompt)
             results.append(result)
-            meta["model"] = meta["model"] or result["calls"][0]["model"]
+            # El modelo lo dice la primera llamada que hubo. Un caso que el guardrail de entrada
+            # bloqueó (fase 7) no tiene ninguna: el modelo sale del siguiente caso que sí llamó.
+            if meta["model"] is None and result["calls"]:
+                meta["model"] = result["calls"][0]["model"]
             log.info("%s r%d [%d/%d] %s: %s -> %s", version, number, i, len(cases), case.id,
                      result["expected"], result["got"] or result["error"])
         meta["complete"] = True

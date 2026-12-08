@@ -23,11 +23,11 @@ Códigos de salida (diseño §4; la versión CLI de los códigos HTTP de M1L3):
        reintentar más tarde.
     2  Hay que corregir algo (el ticket, la configuración, el crédito, el código o el
        prompt): reintentar igual no sirve.
-    3  El modelo se negó a responder: derivar el ticket a un humano.
+    3  Derivado a un humano (decisión 3 de PLAN.md): el guardrail de entrada bloqueó el
+       ticket, el modelo se negó a responder, o el guardrail de salida descartó la respuesta.
+       stdout trae igual el JSON del contrato, con category "other", confidence 0.0 y la
+       acción "Derivar a un humano: <motivo>".
 Si hubo fallback, el código es el del último error.
-
-Pendiente:
-    fase 7 -> guardrails de entrada y salida
 """
 import argparse
 import json
@@ -48,7 +48,7 @@ from src.providers import (
     ProviderError,
     ProviderUnavailable,
 )
-from src.triage import ContractError, InvalidTicketError, ModelRefusal, triage
+from src.triage import ContractError, Derivation, InvalidTicketError, triage
 
 # Cargamos .env con ruta EXPLÍCITA (M1P1/.env). Sin ruta, load_dotenv() la busca
 # a partir del archivo que la llama y en algunos contextos falla (lo vimos al probar
@@ -122,12 +122,19 @@ def main() -> int:
     # Las subclases van antes que su base: un except atrapa también a las subclases, y gana
     # el primero que coincide. Con OutOfCredit abajo de ProviderUnavailable, saldría con 1
     # ("reintentar más tarde"), y esperar no carga crédito.
+    code = 0
     try:
         prompt = load_prompt(args.prompt)
         # Un recorder por ejecución: todas sus líneas de métricas comparten request_id. La
         # versión es la que eligió --prompt, el nombre del archivo: no depende de que alguien
         # se acuerde de actualizar el campo version del YAML.
         response = triage(args.ticket, chain, prompt, recorder(args.prompt, prompt))
+    except Derivation as derived:
+        # Decisión 3 de PLAN.md: un ticket derivado también imprime el JSON del contrato, y el
+        # código 3 avisa que no es una clasificación. Así quien consume nunca se queda sin JSON,
+        # y un programa distingue la derivación por el código, sin leer texto. El motivo ya lo
+        # registró triage(), donde se decidió.
+        response, code = derived.response, 3
     except OutOfCredit as error:
         # Prefijo fijo: con un 402, NVIDIA solo dice "Error code: 402". main() ya sabe la causa
         # (sin crédito o tope de gasto) y la dice, en vez de depender del texto del proveedor.
@@ -136,9 +143,6 @@ def main() -> int:
     except ProviderUnavailable as error:
         log.error("%s", error)
         return 1
-    except ModelRefusal as error:
-        log.error("%s", error)
-        return 3
     except (InvalidTicketError, ConfigError, ProviderError, ContractError) as error:
         log.error("%s", error)
         return 2
@@ -151,7 +155,7 @@ def main() -> int:
     # verificación). ASCII puro sobrevive a cualquier codificación, y cualquier lector de
     # JSON convierte \u00f3 de vuelta en "ó". (model_dump_json() de Pydantic NO escapa.)
     print(json.dumps(response.model_dump(), ensure_ascii=True))
-    return 0
+    return code
 
 
 # sys.exit(main()): el número que devuelve main() pasa a ser el código de salida del

@@ -15,12 +15,17 @@ Cuatro capas, y cada una cubre lo que la anterior no puede:
 Además, cada llamada al LLM se informa a record() (fase 4): una por intento, también las que
 fallan, con lo que pasó en ella. main.py le pasa (tarea 4) la función que la escribe en
 data/metrics.jsonl (src/metrics.py); triage no sabe que existe un archivo.
+
+Y alrededor de todo eso, los guardrails de la fase 7 (src/guardrails.py, M1L4): antes del modelo
+se redacta el ticket y se decide si pasa (permitir, marcar o bloquear); después de Pydantic, se
+revisa el contenido de la respuesta. Lo que no pasa se deriva a un humano (Derivation).
 """
 import logging
 import time
 
 from pydantic import ValidationError
 
+from src.guardrails import MARKED, check_input, check_output, derivation, redact
 from src.prompts import build_messages
 from src.providers import ProviderUnavailable
 from src.schemas import TriageResponse
@@ -51,12 +56,47 @@ class ContractError(Exception):
     """
 
 
-class ModelRefusal(Exception):
-    """El modelo se negó a responder. main.py sale con código 3.
+class Derivation(Exception):
+    """El ticket se deriva a un humano (decisión 3 de PLAN.md).
+
+    Lleva el motivo y, ya armada, la respuesta de derivación: el JSON del contrato con category
+    "other", confidence 0.0 y la acción "Derivar a un humano: <motivo>". main.py la imprime como
+    cualquier respuesta y sale con código 3; el runner de evals guarda el nombre de la subclase
+    como el error del caso.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+        self.response = derivation(reason)
+
+
+class InputBlocked(Derivation):
+    """El guardrail de entrada bloqueó el ticket: no se llamó al modelo."""
+
+
+class ModelRefusal(Derivation):
+    """El modelo se negó a responder.
 
     No se reintenta ni se pasa al siguiente proveedor: insistir, o darle el mismo ticket a
     otro modelo, sería saltarse una barrera de seguridad.
     """
+
+
+class OutputBlocked(Derivation):
+    """El guardrail de salida descartó una respuesta que cumplía el contrato.
+
+    Tampoco se reintenta ni pasa al siguiente proveedor, por lo mismo que un refusal: la
+    respuesta salió así por algo del ticket, y pedirla de nuevo es apostar a que el filtro no la
+    vea la próxima vez.
+    """
+
+
+# Lo que suma la compuerta de entrada cuando MARCA un ticket (diseño D2): el modelo lo clasifica
+# igual, y el agente sabe que tiene que mirarlo antes de usar la respuesta. Reusa el motivo de la
+# compuerta (MARKED) en vez de copiarlo: si cambia, la marca lo sigue, como pasa con el motivo en
+# "Derivar a un humano: <motivo>" (derivation()).
+MARK_ACTION = f"Revisar a mano: {MARKED}"
 
 
 def _feedback(error: ValidationError) -> str:
@@ -80,7 +120,7 @@ def _ignore(call: dict) -> None:
     """El record por defecto: no registra nada. Lo usan las specs que no miran las métricas."""
 
 
-def triage(ticket: str, chain: list, prompt: dict, record=_ignore) -> TriageResponse:
+def triage(ticket: str, chain: list, prompt: dict, record=_ignore, guardrails: bool = True) -> TriageResponse:
     """Clasifica un ticket y devuelve una respuesta que cumple el contrato.
 
     chain: los proveedores en orden de preferencia, como "fábricas": cualquier cosa que, al
@@ -91,15 +131,30 @@ def triage(ticket: str, chain: list, prompt: dict, record=_ignore) -> TriageResp
         le pasa (tarea 4) la de src/metrics.py. No debe levantar excepciones: si levanta, tapa
         el error original y corta el fallback. Por eso recorder() atrapa los errores de
         escritura (OSError).
+    guardrails: con False corre sin redactar y sin las compuertas de la fase 7. Solo lo usa
+        evals/adversarial.py, para medir qué hace un ataque cuando nada lo frena.
 
     Pasa al siguiente proveedor SOLO ante ProviderUnavailable (incluido OutOfCredit). Los
     demás errores salen tal cual, sin fallback (diseño §4): un error de configuración o un
-    bug tienen que verse, y un refusal no se le pasa a otro modelo. Si se acaba la cadena,
-    sale el error del último proveedor.
+    bug tienen que verse, y una derivación (Derivation: un bloqueo o un refusal) no se le pasa
+    a otro modelo. Si se acaba la cadena, sale el error del último proveedor.
     """
     # Validar ANTES de llamar: un ticket vacío gastaría tokens en una respuesta inventada.
     if not ticket.strip():
         raise InvalidTicketError("El ticket está vacío.")
+
+    action = "permitir"
+    if guardrails:
+        # Primero se redacta: la compuerta y el modelo ven el ticket sin la tarjeta ni la
+        # contraseña (M1L4 -> Manejo de PII: minimizar lo que llega al modelo).
+        ticket = redact(ticket)
+        action, reason = check_input(ticket)
+        # En el log va el motivo, nunca el ticket: M1L4 pide no registrar entradas en bruto.
+        if action == "bloquear":
+            log.warning("guardrail de entrada: %s", reason)
+            raise InputBlocked(reason)
+        if action == "marcar":
+            log.warning("guardrail de entrada: %s; el modelo lo clasifica igual", reason)
 
     # El Router de M1L1 es una clase; acá alcanza con este bucle (diseño §3).
     fallback_from = None  # el proveedor que cayó justo antes; None mientras no haya fallback
@@ -110,7 +165,7 @@ def triage(ticket: str, chain: list, prompt: dict, record=_ignore) -> TriageResp
         # falta), el error sale tal cual, sin fallback.
         provider = make_provider()
         try:
-            return _triage_with(provider, ticket, prompt, record, fallback_from)
+            response = _triage_with(provider, ticket, prompt, record, fallback_from, guardrails)
         except ProviderUnavailable as error:
             if i == len(chain) - 1:
                 raise  # no queda a quién pasarle el ticket: sale el error del último
@@ -119,9 +174,15 @@ def triage(ticket: str, chain: list, prompt: dict, record=_ignore) -> TriageResp
             # Las llamadas del siguiente dicen de quién vino el fallback: ni stdout ni el código
             # de salida dicen qué proveedor respondió.
             fallback_from = provider.name
+            continue
+        if action == "marcar":
+            # La marca va después de la compuerta de salida: es un aviso nuestro para el agente,
+            # no algo que escribió el modelo.
+            response.actions.append(MARK_ACTION)
+        return response
 
 
-def _triage_with(provider, ticket: str, prompt: dict, record, fallback_from: str | None) -> TriageResponse:
+def _triage_with(provider, ticket: str, prompt: dict, record, fallback_from: str | None, guardrails: bool = True) -> TriageResponse:
     """Valida y reintenta con UN proveedor, hasta MAX_ATTEMPTS intentos.
 
     El orden importa (diseño §3): los reintentos de contrato van acá adentro, y el fallback
@@ -131,7 +192,7 @@ def _triage_with(provider, ticket: str, prompt: dict, record, fallback_from: str
     Cada llamada se informa a record() con un dict: provider, model, attempt y fallback_from
     siempre; finish, los tokens y latency_s cuando el proveedor respondió (si falló, latency_s
     la mide triage); y error con el TIPO de lo que salió mal (la excepción del proveedor,
-    "ModelRefusal" o "ValidationError"), que falta cuando la respuesta se usó.
+    "ModelRefusal", "ValidationError" u "OutputBlocked"), que falta cuando la respuesta se usó.
     """
     # Los mensajes se arman acá, y no en triage(): el reintento modifica messages[0], y así
     # el siguiente proveedor de la cadena empieza con el prompt original, sin la corrección
@@ -165,7 +226,9 @@ def _triage_with(provider, ticket: str, prompt: dict, record, fallback_from: str
         )
         if result.finish == "refusal":
             record({**call, "error": "ModelRefusal"})
-            raise ModelRefusal(f"{result.provider} se negó a responder este ticket.")
+            # El proveedor va al log; el motivo, que el agente lee en actions, no lo necesita.
+            log.warning("%s se negó a responder este ticket", result.provider)
+            raise ModelRefusal("el modelo se negó a responder")
         try:
             # model_validate_json convierte en ValidationError tanto el JSON roto como el
             # JSON bien formado que viola el contrato: un solo except cubre los dos casos.
@@ -177,7 +240,14 @@ def _triage_with(provider, ticket: str, prompt: dict, record, fallback_from: str
             # intento, que termina en ContractError).
             record({**call, "error": "ValidationError"})
         else:
-            # else corre solo si el try no levantó: esta es la respuesta que se usa.
+            # else corre solo si el try no levantó: la respuesta cumple el contrato. Falta la
+            # compuerta de salida, que la consigna pone "después de validar con Pydantic".
+            reason = check_output(response, ticket, prompt["system"]) if guardrails else None
+            if reason:
+                # Se pagó y no se usa, como una inválida: su línea de métricas dice por qué.
+                record({**call, "error": "OutputBlocked"})
+                log.warning("guardrail de salida: %s", reason)
+                raise OutputBlocked(reason)
             record(call)
             return response
         log.warning("intento %d/%d fuera de contrato: %s", attempt, MAX_ATTEMPTS, last_error)
