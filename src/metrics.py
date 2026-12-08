@@ -29,10 +29,10 @@ log = logging.getLogger(__name__)
 # Un modelo que no está acá no tiene costo conocido: cost_usd() devuelve None y avisa.
 PRICES = {
     # ponytail: un solo tramo de precio. Haiku 5.5 cobra 0,50 / 2,50 cuando el prompt pasa los
-    # 100.000 tokens de entrada, y los nuestros miden ~940. Si algún día se acerca, el precio
+    # 100.000 tokens de entrada, y los nuestros miden ~2.500 con v3. Si algún día se acerca, el precio
     # pasa a depender de prompt_tokens.
     "claude-haiku-5-5": (0.10, 0.50),
-    "claude-sonnet-5-5": (2.00, 10.00),  # para la comparativa de modelos del extra credit
+    "claude-sonnet-5-5": (2.00, 10.00),  # por si ANTHROPIC_MODEL cambia a Sonnet u Opus
     "claude-opus-5-5": (4.00, 20.00),
     # NVIDIA no cobra en el tier que usa el proyecto (build.nvidia.com). El 0 va explícito: así
     # un modelo de NVIDIA que no está en la tabla se nota (None y un aviso) en vez de pasar

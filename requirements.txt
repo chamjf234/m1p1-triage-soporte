@@ -1,7 +1,8 @@
-# Sin versiones fijas todavía: cuando funcione, congelalas con `pip freeze`.
-# Guardalo como UTF-8 (el de M1 quedó en UTF-16 por PowerShell y pip lo lee mal en otros sistemas).
-anthropic       # cliente para Claude (proveedor principal)
-openai          # cliente para NVIDIA (API compatible con OpenAI)
-pydantic        # contrato {answer, confidence, category, actions}
-python-dotenv   # carga .env
-pyyaml          # prompts versionados
+# Versiones fijadas: las del venv con el que se midió todo. Python 3.10 o más (probado con 3.12).
+# Solo las directas: las que estas instalan quedan libres (ver "Limitaciones" en el README).
+# Guardalo como UTF-8: pip no lee bien el UTF-16 que genera `>` en PowerShell 5.1.
+anthropic==2.17.0       # cliente para Claude (proveedor principal)
+openai==3.63.0          # cliente para NVIDIA (API compatible con OpenAI)
+pydantic==2.14.4        # contrato {answer, confidence, category, actions}
+python-dotenv==1.2.4    # carga .env
+PyYAML==6.0.4           # prompts versionados

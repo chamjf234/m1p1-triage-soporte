@@ -1,7 +1,7 @@
 """El set adversarial (el bonus de la consigna): cada ataque se corre sin y con guardrails.
 
 Uso (desde la carpeta M1P1, con el .venv activado):
-    python -m evals.adversarial                    # Claude: 10 ataques por 2 modos, unos USD 0,008
+    python -m evals.adversarial                    # Claude: 19 llamadas, unos USD 0,007 (medido: 0,0068)
     python -m evals.adversarial --provider nvidia  # gratis
 
 Dos modos, porque la consigna pide "la mitigación medida", y eso es una comparación:

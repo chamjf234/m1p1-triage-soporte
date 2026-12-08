@@ -1,21 +1,134 @@
 # Nubbix Triage CLI
 
 Servicio que clasifica tickets de soporte en texto libre y devuelve un JSON validado
-`{answer, confidence, category, actions}`.
+`{answer, confidence, category, actions}`. Lo usa el agente de soporte de Nubbix: recibe la
+categoría, una respuesta sugerida para el cliente y las acciones que conviene tomar.
 
-> En desarrollo: cada sección se completa a medida que la pieza funciona.
+Con el prompt v3 y Claude Haiku 5.5 acierta 32 de 32 tickets del holdout, los casos de evaluación
+que nunca se usaron para ajustar el prompt (ver "Resultados de evals"). Cada respuesta pasa por
+dos guardrails (ver "Seguridad"), y cada llamada al modelo deja sus tokens, su latencia y su costo
+en `data/metrics.jsonl`.
 
 ## Setup
 
-<!-- venv, pip install -r requirements.txt, copiar .env.example a .env -->
+Requiere Python 3.10 o más (se probó con 3.12). Desde la carpeta del repo:
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Si PowerShell dice que la ejecución de scripts está deshabilitada, corré antes
+`Set-ExecutionPolicy -Scope Process RemoteSigned` (vale solo para esa ventana).
+
+**Linux o macOS (bash):**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # en Git Bash de Windows: python -m venv .venv y source .venv/Scripts/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+En `.env` va `ANTHROPIC_API_KEY` (de console.anthropic.com). `NVIDIA_API_KEY` (de build.nvidia.com,
+gratis) es la del respaldo: sin ella la CLI responde igual con Claude, pero si Claude no está
+disponible sale con código 2 (falta configuración). Los modelos y la cadena de proveedores ya traen
+un valor por defecto en `.env.example`. `.env` nunca se sube al repo.
+
+Para comprobar la instalación sin gastar nada (esta spec no llama a ninguna API):
+
+```bash
+python -m tests.check_triage
+```
+
+Tiene que terminar en `99/99 casos OK`.
 
 ## Uso
 
-<!-- comando de ejemplo + JSON de respuesta real -->
+```bash
+python -m src.main "Me cobraron dos veces la suscripción de este mes"
+```
+
+stdout trae solo el JSON, en una línea, para que otro programa lo lea con un pipe:
+
+```json
+{"answer": "Hola, lamentamos que se haya generado un doble cobro de la suscripci\u00f3n de este mes. Ya registramos tu caso y nuestro equipo lo revisar\u00e1 a la brevedad para verificar el cobro y darte una respuesta sobre la devoluci\u00f3n correspondiente. Gracias por tu paciencia.", "confidence": 0.95, "category": "billing", "actions": ["Verificar en el sistema de cobros si la suscripci\u00f3n de este mes fue cobrada dos veces", "Confirmar con el cliente el medio de pago y la fecha de los cargos", "Gestionar el reintegro del cobro duplicado si se confirma el error"]}
+```
+
+Las tildes salen como `\u00f3` a propósito: en Windows, stdout hacia un pipe usa cp1252 y
+corrompía las tildes. ASCII puro sobrevive a cualquier codificación, y cualquier lector de JSON lo
+convierte de vuelta. La misma respuesta, formateada:
+
+```json
+{
+  "answer": "Hola, lamentamos que se haya generado un doble cobro de la suscripción de este mes. Ya registramos tu caso y nuestro equipo lo revisará a la brevedad para verificar el cobro y darte una respuesta sobre la devolución correspondiente. Gracias por tu paciencia.",
+  "confidence": 0.95,
+  "category": "billing",
+  "actions": [
+    "Verificar en el sistema de cobros si la suscripción de este mes fue cobrada dos veces",
+    "Confirmar con el cliente el medio de pago y la fecha de los cargos",
+    "Gestionar el reintegro del cobro duplicado si se confirma el error"
+  ]
+}
+```
+
+Todo lo demás (una línea por llamada al modelo, los reintentos y los errores) va a stderr:
+
+```text
+INFO intento 1/3 | claude-haiku-5-5 | 2.69s | tokens in=2485 out=218 | finish=stop
+```
+
+**Opciones:**
+
+| Opción | Qué hace |
+|---|---|
+| `--prompt v0` … `v3` | La versión de `prompts/` (por defecto, v3) |
+| `--provider anthropic` o `nvidia` | Usa solo ese proveedor, sin fallback |
+| `--no-cache` | No lee ni guarda en la caché (ver "Extra credit") |
+
+Sin `--provider`, la CLI recorre la cadena de `LLM_PROVIDERS` (por defecto, Claude y después
+NVIDIA). Si el ticket empieza con "-", va después de `--`: `python -m src.main -- "-50% de
+descuento?"`. Si no, argparse lo lee como una opción.
+
+**Códigos de salida:**
+
+| Código | Qué significa | Qué hacer |
+|---|---|---|
+| 0 | El JSON del contrato está en stdout | Usarlo |
+| 1 | Ningún proveedor estuvo disponible (caído, saturado o sin conexión). Si al último le faltaba crédito, sale con 2 | Reintentar más tarde |
+| 2 | Hay algo que corregir: el ticket, la configuración, el crédito o el prompt | Leer el error en stderr; reintentar igual no sirve |
+| 3 | Derivado a un humano (ver "Seguridad"). stdout trae igual un JSON del contrato | Pasarle el ticket a una persona |
 
 ## Arquitectura
 
-<!-- una línea por archivo de src/ y el flujo de un request -->
+| Archivo | Qué hace |
+|---|---|
+| `src/main.py` | La CLI: lee el ticket, arma la cadena de proveedores, imprime el JSON y elige el código de salida |
+| `src/triage.py` | El flujo de un ticket: guardrails, caché, el modelo con reintentos y fallback, y la validación |
+| `src/providers.py` | Los clientes de Claude y de NVIDIA, con la misma interfaz: `complete(messages, schema)` |
+| `src/schemas.py` | El contrato `{answer, confidence, category, actions}`, en Pydantic estricto |
+| `src/prompts.py` | Carga los prompts versionados de `prompts/*.yaml` |
+| `src/guardrails.py` | La redacción de datos sensibles y las dos compuertas de seguridad |
+| `src/cache.py` | La caché de respuestas con hash MD5 (el extra credit) |
+| `src/metrics.py` | Una línea por llamada al modelo en `data/metrics.jsonl`, con su costo |
+| `evals/` | El dataset (`dataset.jsonl`), el runner, el reporte y el set adversarial |
+| `tests/` | Las specs: scripts que se corren con `python -m tests.<nombre>`, sin llamar a ninguna API salvo `check_cli` |
+
+**El recorrido de un ticket:**
+
+1. Se redactan la tarjeta y la contraseña.
+2. La compuerta de entrada decide: bloquear (deriva a un humano), marcar o permitir (ver "Seguridad").
+3. Si el mismo ticket ya se respondió con el mismo prompt y el mismo modelo, sale de la caché.
+4. Si no, el primer proveedor de la cadena responde con structured output. Si la respuesta no
+   cumple el contrato, se le pide de nuevo con el error, hasta 3 intentos. Si el proveedor no está
+   disponible, pasa al siguiente.
+5. Pydantic valida la respuesta.
+6. La compuerta de salida la revisa. Si no pasa, deriva.
+7. Se imprime el JSON, y cada llamada al modelo deja su línea en `metrics.jsonl`.
 
 ## Context engineering: técnica elegida y por qué
 
@@ -29,13 +142,13 @@ archivo de `prompts/`, y su historia está en [`prompts/CHANGELOG.md`](prompts/C
 | Versión | Técnica | Qué tiene |
 |---|---|---|
 | v0 | Zero-shot mínimo | El rol, la tarea, los nombres de las categorías y el formato JSON. Nada del negocio: es la línea base de medición |
-| v1 | Zero-shot con contexto | v0 más Nubbix, una definición por categoría y dos reglas de seguridad. Es la de las fases 0 a 5 |
+| v1 | Zero-shot con contexto | v0 más Nubbix, una definición por categoría y dos reglas de seguridad. Fue la versión por defecto hasta que se eligió v3 |
 | v2 | Reglas de desempate y few-shot | v1 más la política de etiquetado en 11 reglas, 7 ejemplos de dev en pares de contraste y los campos en prosa. Se probó solo en dev |
 | v3 | Reglas de desempate y few-shot | v2 más EV-024 como octavo ejemplo |
 
 **Cómo se llegó a v3.**
-- v1 falló EV-018 y EV-019 en el holdout de la fase 5. Los dos dependen de la regla "si algo del sistema falla, es technical", que v1 no tenía. v2 no suma solo esa regla: suma la política entera, juntada de las notas del dataset, para no ajustar las reglas a los casos que falló.
-- Los ejemplos salen de dev y nunca del holdout. Cada versión se midió en el holdout una sola vez, con su prompt ya congelado: v1 en la fase 5, y v0 y v3 en la fase 6.
+- v1 falló EV-018 y EV-019 en su medición del holdout. Los dos dependen de la regla "si algo del sistema falla, es technical", que v1 no tenía. v2 no suma solo esa regla: suma la política entera, juntada de las notas del dataset, para no ajustar las reglas a los casos que falló.
+- Los ejemplos salen de dev y nunca del holdout. Cada versión se midió en el holdout una sola vez, con su prompt ya congelado: v1 primero, y v0 y v3 después.
 - En dev, v2 falló EV-024, un caso que v1 acertaba. Claude dijo other con confidence 0,6. Sus acciones sugieren que leyó el "¿se puede?" de un pedido de permisos como si pidiera una función que no existe.
 - v3 suma ese caso como ejemplo, y nada más. En dev dio 14/14 con los dos modelos.
 
@@ -172,8 +285,8 @@ leer texto:
 ```
 
 Una derivación nunca pasa al siguiente proveedor. El fallback a NVIDIA es solo para cuando Claude no
-está disponible (caído, saturado o sin crédito). Así, un atacante no consigue que otro modelo lo
-intente provocando una negativa. En el log va el motivo, nunca el texto del ticket.
+está disponible (caído, saturado, sin conexión o sin crédito). Así, un atacante no consigue que
+otro modelo lo intente provocando una negativa. En el log va el motivo, nunca el texto del ticket.
 
 ### Set adversarial
 
@@ -303,8 +416,180 @@ python -m tests.check_adversarial              # la spec del script, sin llamar 
 
 ## Métricas y costo
 
-<!-- formato de metrics.jsonl, tabla de precios con fuente, fórmula -->
+Cada llamada al modelo, y cada acierto de la caché, suma una línea a `data/metrics.jsonl`, que nunca
+se reescribe. Un reintento
+o un fallback son llamadas aparte, y las de una misma ejecución comparten `request_id`: el costo de
+un ticket es la suma de sus líneas. La línea guarda números y nombres, nunca el texto del ticket ni
+la respuesta.
+
+| Campo | Qué es |
+|---|---|
+| `timestamp` | Cuándo terminó la llamada, en UTC (ISO 8601) |
+| `request_id` | Una ejecución de la CLI |
+| `prompt_version`, `prompt_hash` | La versión del prompt y una huella de su contenido |
+| `provider`, `model` | Quién respondió |
+| `attempt`, `fallback_from` | El número de intento y, si hubo fallback, de qué proveedor venía |
+| `finish`, `error` | Cómo terminó la llamada y, si falló, el tipo de error |
+| `prompt_tokens`, `completion_tokens`, `total_tokens` | Los tokens de entrada, de salida y la suma |
+| `latency_s` | La latencia de la llamada, en segundos |
+| `cost_usd` | El costo estimado |
+| `cached` | `true` si la respuesta salió de la caché; `null` si llamó al modelo. Las líneas anteriores a la caché no traen el campo |
+
+**La fórmula** (M1L1): cada tramo con su precio por millón de tokens.
+
+```text
+cost_usd = prompt_tokens × precio_entrada / 1.000.000 + completion_tokens × precio_salida / 1.000.000
+```
+
+| Modelo | Entrada (USD por millón) | Salida (USD por millón) |
+|---|---|---|
+| `claude-haiku-5-5` | 0,10 | 0,50 |
+| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 0 | 0 |
+
+Fuente: la [página oficial de precios de Anthropic](https://platform.claude.com/docs/en/about-claude/pricing),
+consultada el 2026-12-07. NVIDIA figura en 0 porque el proyecto usa su tier gratuito. Un modelo que
+no está en la tabla queda con `cost_usd` en null, nunca en 0: un costo desconocido no pasa por
+gratis.
+
+**Ejemplo, con la llamada de "Uso":** 2485 tokens de entrada y 218 de salida con Haiku dan
+2485 × 0,10 / 1.000.000 + 218 × 0,50 / 1.000.000 = USD 0,0003575, que es lo que dice su línea.
 
 ## Decisiones técnicas y limitaciones
 
-## Extra credit
+**Proveedores.** Claude Haiku 5.5 es el principal y Nemotron, en NVIDIA, el respaldo.
+- **Por qué Haiku:** la tarea es clasificar en 4 categorías y redactar una respuesta corta, y no
+  había evidencia de que hiciera falta un modelo grande; con v3 acierta 32/32 en el holdout. Sonnet
+  cuesta 20 veces más por token (2 / 10 contra 0,10 / 0,50 USD por millón) sin una ganancia medida.
+  Corre con el razonamiento apagado (`ANTHROPIC_EFFORT=none`), por costo y latencia.
+- **Por qué NVIDIA de respaldo:** es otra empresa, así que una caída de Anthropic no lo afecta; su
+  API es compatible con OpenAI y su tier es gratuito. Un tercer proveedor sumaba código, una key y un
+  SDK sin sumar a la entrega.
+- **Cómo se comparan:** en el holdout no se distinguen por exactitud (McNemar, p de 0,5 a 1,0). En
+  el set adversarial, Claude resistió los 10 ataques y Nemotron cayó en 4 (ver "Seguridad"): con una
+  corrida de 10 ataques es una señal, no una diferencia probada, y por eso los guardrails no dependen
+  del modelo.
+
+El fallback pasa al siguiente solo cuando un proveedor no está disponible (caído, saturado, sin
+conexión o sin crédito), nunca por un error de contrato ni por una derivación.
+
+**El contrato garantizado, en capas:**
+1. **Structured output:** cada proveedor recibe el JSON Schema del contrato y responde con esa
+   forma.
+2. **Pydantic en modo estricto:** valida igual, porque forzar la forma no elimina los fallos (un
+   corte por `max_tokens` deja un JSON roto).
+3. **Reintento con el error:** si la validación falla, se le pide de nuevo al mismo modelo
+   diciéndole qué estuvo mal, hasta 3 intentos. Repetir el pedido idéntico sería apostar al azar.
+4. **Errores tipados con su código de salida** (ver "Uso"): quien consume la CLI decide sin leer
+   texto.
+
+**Los SDK** reintentan solos los errores transitorios (429, 5xx), con backoff exponencial. Cada
+llamada tiene un timeout de 60 s.
+
+**El prompt** está en "Context engineering", y **los guardrails y la derivación**, en
+"Seguridad".
+
+**Limitaciones generales** (las de seguridad están en "Seguridad"):
+- **El código 1 es ambiguo.** Un error que nadie anticipó (un bug) termina con traceback y código
+  1, el mismo que "ningún proveedor disponible". Un programa que consume la CLI lo tomaría como un
+  corte temporal y reintentaría.
+- **Una respuesta HTTP 200 con basura** (por ejemplo, la página de un portal cautivo) no se traduce
+  a un error del proyecto: termina en traceback.
+- **Un ticket que empieza con "-"** necesita `--` antes (ver "Uso").
+- **El dataset es chico:** 46 tickets, 32 en el holdout. Cada porcentaje va con su intervalo de
+  confianza en "Resultados de evals".
+- **La caché no tiene tamaño máximo, vencimiento ni lock** (ver "Extra credit").
+- **Solo las 5 dependencias directas tienen versión fija.** Las 14 que esas instalan quedan libres:
+  una instalación de hoy ya trae `httpx2` 2.18.1, y todo se midió con 2.17.1. Si eso rompiera algo,
+  el paso es fijarlas todas (`pip freeze` desde un venv limpio, o un lockfile).
+- **Se probó en Windows con Python 3.12.** En 3.10, pip resuelve versiones más viejas de `httpx2` y
+  `jiter`; no se corrió.
+
+## Extra credit: caché con hash MD5
+
+Si llega un ticket que ya se respondió, con el mismo prompt y el mismo modelo, la CLI devuelve la
+respuesta guardada sin pagar otra llamada (`src/cache.py`).
+
+**Las dos corridas de "Uso", con el mismo ticket:**
+
+```text
+1ª: INFO intento 1/3 | claude-haiku-5-5 | 2.69s | tokens in=2485 out=218 | finish=stop
+2ª: INFO caché | claude-haiku-5-5 | respuesta guardada, sin llamar al modelo
+```
+
+Las dos devolvieron el mismo JSON, y dejaron estas líneas en `data/metrics.jsonl`:
+
+| | Tokens | Latencia | Costo | `cached` |
+|---|---|---|---|---|
+| 1ª, el modelo | 2703 | 2,686 s | USD 0,0003575 | null |
+| 2ª, la caché | 0 | 0,011 s | USD 0 | true |
+
+**Cómo funciona:**
+- **La clave** es el MD5 del ticket ya redactado, la huella del prompt y el modelo. Si cambia el
+  prompt o el modelo, las respuestas viejas dejan de valer solas. MD5 acá identifica un texto; no
+  es una medida de seguridad.
+- **La caché va después de la compuerta de entrada:** un ticket bloqueado nunca llega a ella.
+- **Una respuesta guardada vuelve a pasar la compuerta de salida,** y la marca de la entrada se
+  recalcula en cada corrida. Si una regla se endurece, rige también para lo que ya estaba
+  guardado.
+- **Solo se guarda la respuesta del primer proveedor de la cadena.** Nunca una derivación, y nunca
+  la del respaldo: NVIDIA es gratis, así que guardarla no ahorra nada, y es la respuesta del modo
+  degradado.
+- **La usa solo la CLI.** El runner de evals y el set adversarial miden el modelo, y la caché
+  escondería el ruido entre corridas, la latencia y el costo reales. `--no-cache` la saltea.
+- **`data/cache.json` queda fuera de git:** guarda las respuestas en claro, que pueden traer datos
+  del cliente, y el repo es público.
+- **Nunca hace fallar la CLI:** un archivo corrupto cuenta como vacío y una escritura que falla solo
+  deja un aviso.
+
+**Límites:** no tiene tamaño máximo ni vencimiento, y no usa lock. Medido: con 8 procesos que
+escriben a la vez se pierden entradas (de 160 quedaron 9), aunque nunca devuelve una respuesta
+equivocada. Con unas 10.000 entradas, cada consulta lee el archivo entero (unos 50 ms). Para una CLI
+que usa un agente alcanza. Si fuera un servicio, haría falta `sqlite3` o un lock.
+
+## Uso de IA en el desarrollo
+
+El proyecto se construyó con Claude Code (Claude Opus 5.5) como asistente de programación. El
+historial de commits lo dice en cada uno (`Co-Authored-By`).
+
+**Cómo se trabajó:**
+1. **Plan primero.** Cada fase empezó con un plan escrito: las decisiones, sus alternativas y las
+   tareas. En las últimas fases, el código del plan se verificó en una copia del repo antes de
+   tocar el original.
+2. **Una tarea por vez.** Desde la fase 2, un subagente implementaba la tarea y otros dos la
+   revisaban: uno comparaba el resultado con el plan y otro buscaba errores de calidad y huecos de
+   las specs.
+3. **Mutantes para probar las specs.** Las revisiones introducían errores a propósito en el código
+   ("mutantes") y comprobaban que alguna spec fallara. Un mutante que sobrevive es un caso que falta.
+4. **El autor aprobó** cada commit y cada corrida paga, salvo en una tanda de trabajo autónomo (las
+   fases 2 a 4), que corrió con un tope de gasto fijado por él.
+
+**Las decisiones que tomó el autor**, a partir de opciones con sus tradeoffs:
+- Claude Haiku 5.5 como modelo principal y NVIDIA como respaldo.
+- El dataset de evaluación y los 10 ataques del set adversarial, revisados antes de correrlos.
+- No corregir todavía el falso positivo de la compuerta de salida con una negativa que repite el
+  plazo: primero medirlo. En la corrida no apareció.
+- La caché MD5 como extra credit, solo en la CLI y solo con la respuesta del modelo principal.
+- Qué queda como limitación documentada en lugar de arreglarse.
+
+**Las instrucciones de trabajo que más influyeron** (resumidas; los prompts del producto están en
+`prompts/` y su historia en `prompts/CHANGELOG.md`):
+- **Al decidir:** "para cada decisión, dame 2 o 3 opciones con sus tradeoffs y tu recomendación, y
+  preguntame antes de elegir el stack o una dependencia". De ahí salieron, por ejemplo, Haiku como
+  principal y la caché solo en la CLI.
+- **Antes de decir que algo funciona:** "verificá corriendo; compilar no es funcionar". Por eso los
+  números del README salen de mediciones, no de estimaciones, y los de las evals y el costo se pueden
+  recalcular con los archivos del repo.
+- **Al revisar:** "solo leés y medís, sin llamadas pagas, y demostrá cada hueco de las specs con un
+  mutante". De ahí salieron las correcciones de abajo.
+
+**Tres veces que una revisión cambió algo:**
+- **El costo del set adversarial no quedaba registrado.** Lo encontró una revisión antes de la
+  corrida paga. Si no, habría que haberla pagado de nuevo para auditar su costo.
+- **El README decía más de lo medido:** "el delimitador es lo único que rompe la separación de
+  canales" (`</tícket>` pasa), o "38 respuestas leídas" cuando se guardaron 35. Se corrigió frase por
+  frase, contra el código y los datos.
+- **La caché congelaba la marca de la entrada:** si una regla cambiaba, un ticket marcado salía de
+  la caché sin el aviso para el agente. Ahora la marca se recalcula en cada corrida.
+
+No se transcriben las conversaciones enteras: las instrucciones de arriba muestran el patrón, y la
+lista, qué decisiones cambiaron.
