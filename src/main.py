@@ -76,9 +76,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("ticket", help="Texto del ticket, entre comillas.")
     parser.add_argument(
         "--prompt",
-        default="v1",
+        default="v3",
         choices=available_versions(),  # --prompt v9 -> error de uso claro, sin traceback
-        help="Versión de prompts/<version>.yaml (default: v1).",
+        help="Versión de prompts/<version>.yaml (default: v3).",
     )
     parser.add_argument(
         "--provider",

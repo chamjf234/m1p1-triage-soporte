@@ -15,7 +15,7 @@ agrega cuando se mide la versión. Las corridas están en `evals/results/`.
 - **Qué se espera medir:**
   - en dev, que los 6 casos que no son ejemplos sigan bien (v2 los acertó todos), en especial EV-034 ("¿Tienen una API pública…?", other), el más cerca del ejemplo nuevo. EV-024 ahora es ejemplo: acertarlo solo confirma que se lee;
   - en el holdout, lo mismo que se esperaba de v2. v3 reemplaza a v2 en las corridas del holdout y en la decisión D6.
-- **Resultado:** pendiente de medir (tarea 4 de la fase 6).
+- **Resultado (2026-12-07):** en dev, 14/14 con Claude y con NVIDIA. En el holdout, Claude dio 32/32 y 32/32, sin ruido, y Nemotron 30/32 (rompe EV-008, que v1 acertaba). Contra v1, en las primeras corridas de Claude: 1 caso arreglado (EV-018) y ninguno roto, p = 1,0. Contra v0: 2 arreglados y ninguno roto, p = 0,5. Cuesta USD 0,000369 por acierto (1,45 veces v1); como acertó todo, es también su costo por llamada, por debajo de los USD 0,00040 que se estimaron: la entrada fue más o menos la esperada (2.514 tokens), pero la salida bajó de 309 a 234 tokens. Su p50, promediando sus dos corridas, es de 1,9 s, contra 2,9 s. Cumplió la regla fijada antes de correr, así que pasa a ser el prompt por defecto.
 
 ## v2 (2026-12-07)
 
@@ -64,4 +64,4 @@ agrega cuando se mide la versión. Las corridas están en `evals/results/`.
 - **Qué se espera medir:** que acierte menos que v1 en los casos ambiguos, porque no conoce los
   bordes de Nubbix. Para que la diferencia sea significativa, McNemar con Bonferroni pide 7 casos que
   v1 acierta y v0 no, sin ninguno al revés.
-- **Resultado:** pendiente de medir (tarea 4 de la fase 6).
+- **Resultado (2026-12-07, holdout):** Claude dio 30/32 y 30/32, sin ruido: falla EV-019 y EV-040 en las dos corridas. Nemotron dio 29/32. Contra v1, en las primeras corridas de Claude: 2 casos que v1 acierta y v0 no (EV-019 y EV-040) y 1 al revés (EV-018), p = 1,0, así que no es significativo. Cuesta USD 0,000245 por acierto. La v0 mínima acierta casi lo mismo que v1: con este holdout, el contexto de negocio no se distingue por exactitud.

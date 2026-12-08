@@ -1,7 +1,7 @@
 """Suite de evals (M1L5): corre el dataset por el mismo pipeline que la CLI y guarda cada corrida.
 
 Uso (desde la carpeta M1P1, con el .venv activado):
-    python -m evals.runner                         # v1 con Claude: 2 corridas del holdout
+    python -m evals.runner                         # v3 con Claude: 2 corridas del holdout
     python -m evals.runner --provider nvidia --runs 1
     python -m evals.runner --prompt v1 v2          # fase 6: dos versiones, con las mismas corridas
 
@@ -122,8 +122,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Suite de evals: corre el dataset con un proveedor fijo y reporta el score.")
     parser.add_argument("--provider", default="anthropic", choices=PROVIDERS,
                         help="El proveedor de TODA la corrida, sin fallback (default: anthropic).")
-    parser.add_argument("--prompt", nargs="+", default=["v1"], choices=available_versions(),
-                        help="Una o más versiones de prompts/ (default: v1).")
+    parser.add_argument("--prompt", nargs="+", default=["v3"], choices=available_versions(),
+                        help="Una o más versiones de prompts/ (default: v3).")
     parser.add_argument("--runs", type=int, default=2, help="Corridas por versión (default: 2, para medir el ruido).")
     parser.add_argument("--split", default="holdout", choices=("dev", "holdout"), help="Qué casos correr (default: holdout).")
     # Las specs los usan para no tocar el dataset ni las corridas de verdad.

@@ -196,7 +196,7 @@ DS = dataset(
     ("EV-5", "Un caso de dev [billing]", "billing", "easy", "dev"),
 )
 
-# ---------- El camino feliz: 2 corridas por defecto, con v1 ----------
+# ---------- El camino feliz: 2 corridas por defecto, con v3 ----------
 meta = {}
 with seccion("el camino feliz"):
     OUT = TMP / "principal"
@@ -207,10 +207,10 @@ with seccion("el camino feliz"):
     check("dos corridas por defecto -> exit 0 y dos archivos", codigo == 0 and len(archivos) == 2, (codigo, archivos))
     meta = r1["run"]
     check("el nombre del archivo es su run_id, con la versión, el proveedor y la corrida",
-          bool(archivos) and archivos[0].stem == meta.get("run_id") and "_v1_falso_r1_" in meta.get("run_id", ""), meta.get("run_id"))
-    check("la corrida dice de qué es: v1 con su hash, falso, el modelo, holdout, corrida 1, completa",
+          bool(archivos) and archivos[0].stem == meta.get("run_id") and "_v3_falso_r1_" in meta.get("run_id", ""), meta.get("run_id"))
+    check("la corrida dice de qué es: v3 con su hash, falso, el modelo, holdout, corrida 1, completa",
           tuple(meta.get(k) for k in ("prompt_version", "prompt_hash", "provider", "model", "split", "run", "complete", "aborted_by"))
-          == ("v1", prompt_hash(load_prompt("v1")), "falso", "claude-haiku-5-5", "holdout", 1, True, None), meta)
+          == ("v3", prompt_hash(load_prompt("v3")), "falso", "claude-haiku-5-5", "holdout", 1, True, None), meta)
     # El reporte rotula la hora como UTC, y el run_id termina la fecha con "Z" (UTC).
     try:
         hora = datetime.fromisoformat(meta["timestamp"])
@@ -239,7 +239,7 @@ with seccion("el camino feliz"):
     check("una línea de log por caso: 4 casos x 2 corridas",
           sum(nivel == "INFO" and "/4]" in m for nivel, m in log) == 8, [m for _, m in log][:3])
     check("al final imprime el reporte, con el ruido entre las dos corridas",
-          "Exactitud: 1/4" in salida and "Ruido · v1 · claude-haiku-5-5: r1 (" in salida and " vs r2 (" in salida, salida[-300:])
+          "Exactitud: 1/4" in salida and "Ruido · v3 · claude-haiku-5-5: r1 (" in salida and " vs r2 (" in salida, salida[-300:])
     check("el reporte lee el archivo tal como quedó: 1 acierto de 4", summarize(r1)["hits"] == 1 if r1["cases"] else False)
 
     primero = archivos[0].read_bytes() if archivos else None

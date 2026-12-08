@@ -329,8 +329,8 @@ check("cadena -> cada línea tiene las 15 columnas, en orden",
 check("cadena -> la llamada que respondió es de anthropic, sin error y con finish stop",
       (usada.get("provider"), usada.get("error"), usada.get("finish")) == ("anthropic", None, "stop"), repr(usada).encode())
 check("cadena -> todas sus líneas comparten request_id", len({linea.get("request_id") for linea in claude}) == 1, repr(claude).encode())
-check("cadena -> prompt_version v1 y el prompt_hash de prompts/v1.yaml",
-      (usada.get("prompt_version"), usada.get("prompt_hash")) == ("v1", prompt_hash(load_prompt("v1"))), repr(usada).encode())
+check("cadena -> prompt_version v3 y el prompt_hash de prompts/v3.yaml",
+      (usada.get("prompt_version"), usada.get("prompt_hash")) == ("v3", prompt_hash(load_prompt("v3"))), repr(usada).encode())
 tokens = (usada.get("prompt_tokens"), usada.get("completion_tokens"))
 check("cadena -> total_tokens = prompt_tokens + completion_tokens",
       None not in tokens and usada.get("total_tokens") == sum(tokens), repr(usada).encode())
