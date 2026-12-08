@@ -124,8 +124,8 @@ check("append-only: dos llamadas -> dos líneas en el archivo", len(todas) == 2)
 # token de FIELDS, el costo deja de poder rehacerse, y la spec lo nota.
 COLUMNAS = ["timestamp", "request_id", "prompt_version", "prompt_hash", "provider", "model", "attempt",
             "fallback_from", "finish", "error", "prompt_tokens", "completion_tokens", "total_tokens",
-            "latency_s", "cost_usd"]
-check("FIELDS y cada línea: las 15 columnas, en ese orden",
+            "latency_s", "cost_usd", "cached"]
+check("FIELDS y cada línea: las 16 columnas, en ese orden",
       list(FIELDS) == COLUMNAS and bool(todas) and all(list(linea) == COLUMNAS for linea in todas))
 check("la línea copia lo que informó triage (provider, attempt, finish, latency_s)",
       (primera.get("provider"), primera.get("attempt"), primera.get("finish"), primera.get("latency_s")) == ("anthropic", 1, "stop", 2.5))
@@ -171,6 +171,15 @@ except Exception:  # cualquier excepción cuenta como FALLA, sin cortar la spec
 check("archivo que no se puede escribir -> no levanta", sigue)
 check("archivo que no se puede escribir -> un WARNING que lo dice",
       any(n == "src.metrics" and lv == logging.WARNING and "no se pudo registrar" in m for n, lv, m in avisos.mensajes))
+# La marca de la caché (fase 8): un acierto se registra con cached y sin tokens. Costo 0, no None:
+# el precio se conoce y no se usó ningún token.
+ACIERTO = TMP / "cache.jsonl"
+os.environ["METRICS_PATH"] = str(ACIERTO)
+recorder("v3", PROMPT)({"provider": "anthropic", "model": "claude-haiku-5-5", "attempt": None, "fallback_from": None,
+                       "prompt_tokens": 0, "completion_tokens": 0, "latency_s": 0.001, "cached": True})
+acierto = json.loads(ACIERTO.read_text(encoding="utf-8").splitlines()[0]) if ACIERTO.exists() else {}
+check("un acierto de la caché: cached true, 0 tokens y costo 0 (con precio conocido)",
+      (acierto.get("cached"), acierto.get("total_tokens"), acierto.get("cost_usd")) == (True, 0, 0.0))
 shutil.rmtree(TMP, ignore_errors=True)  # el archivo temporal ya se leyó
 
 

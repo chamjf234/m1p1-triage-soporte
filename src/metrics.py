@@ -47,6 +47,8 @@ FIELDS = (
     "timestamp", "request_id", "prompt_version", "prompt_hash",
     "provider", "model", "attempt", "fallback_from", "finish", "error",
     "prompt_tokens", "completion_tokens", "total_tokens", "latency_s", "cost_usd",
+    # Fase 8: true cuando la respuesta salió de la caché (src/cache.py), sin llamar al modelo.
+    "cached",
 )
 
 # Calculada desde este archivo, como PROMPTS_DIR en prompts.py: funciona desde cualquier carpeta.

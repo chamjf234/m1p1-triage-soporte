@@ -48,6 +48,8 @@ ENV_BASE = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING",
 # El registro real se sube a un repo público: la spec lo compara al final, byte a byte.
 REGISTRO = Path(__file__).resolve().parent.parent / "data" / "metrics.jsonl"
 REGISTRO_ANTES = REGISTRO.read_bytes() if REGISTRO.exists() else None
+CACHE_REAL = REGISTRO.with_name("cache.json")
+CACHE_ANTES = CACHE_REAL.read_bytes() if CACHE_REAL.exists() else None
 
 resultados = []  # lista de (nombre_del_caso, paso_bien: bool)
 
@@ -72,7 +74,9 @@ def run(*args, **env):
     path = TMP / f"{uuid.uuid4().hex}.jsonl"
     r = subprocess.run(
         [sys.executable, "-m", "src.main", *args],
-        env={**ENV_BASE, "METRICS_PATH": str(path), **env},
+        # La caché también a un archivo temporal nuevo: cada corrida empieza sin nada guardado, y
+        # la spec nunca toca data/cache.json.
+        env={**ENV_BASE, "METRICS_PATH": str(path), "CACHE_PATH": str(path.with_suffix(".cache.json")), **env},
         capture_output=True,
         timeout=180,
     )
@@ -210,6 +214,8 @@ os.environ["ANTHROPIC_API_KEY"] = os.environ["NVIDIA_API_KEY"] = ""
 # Las métricas de esta sección, también a un archivo temporal.
 SECCION_4 = TMP / "seccion4.jsonl"
 os.environ["METRICS_PATH"] = str(SECCION_4)
+# La caché de esta sección, también temporal: main() la usa por defecto.
+os.environ["CACHE_PATH"] = str(TMP / "seccion4.cache.json")
 
 
 def codigo_con(texto, finish):
@@ -390,6 +396,10 @@ check("fallback real -> la de nvidia dice fallback_from anthropic, y comparten r
       repr(fallback).encode())
 check("la spec no tocó data/metrics.jsonl (el registro real)",
       (REGISTRO.read_bytes() if REGISTRO.exists() else None) == REGISTRO_ANTES)
+
+
+check("la spec no tocó data/cache.json",
+      (CACHE_REAL.read_bytes() if CACHE_REAL.exists() else None) == CACHE_ANTES)
 
 
 # ---------- Reporte ----------

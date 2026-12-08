@@ -10,6 +10,9 @@ Por ejemplo, "-hola..." se lee como -h: imprime la ayuda y sale con 0.
 Sin --provider, la CLI recorre la cadena de LLM_PROVIDERS (.env), en orden: si un proveedor
 no está disponible, pasa al siguiente. --provider X usa solo X, sin fallback.
 
+Si el mismo ticket ya se respondió con el mismo prompt y el mismo modelo, la respuesta sale de
+la caché (data/cache.json, src/cache.py) sin llamar al modelo. --no-cache la saltea.
+
 stdout lleva SOLO el JSON, para que otro programa lo consuma con un pipe. Todo lo demás
 (una línea por llamada al modelo, reintentos, fallback y errores) va a stderr, con logging.
 
@@ -38,6 +41,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from src.cache import Cache
 from src.metrics import recorder
 from src.prompts import available_versions, load_prompt
 from src.providers import (
@@ -86,6 +90,11 @@ def parse_args() -> argparse.Namespace:
         help="Usa SOLO este proveedor, sin fallback (para depurar y para las evals). "
         f"Sin --provider se recorre la cadena de LLM_PROVIDERS (default: {DEFAULT_CHAIN}).",
     )
+    parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="No lee ni guarda en la caché (data/cache.json): siempre le pregunta al modelo.",
+    )
     args = parser.parse_args()
     if args.provider:
         # --provider gana sobre el .env y deja la cadena en un solo proveedor (diseño §5):
@@ -128,7 +137,10 @@ def main() -> int:
         # Un recorder por ejecución: todas sus líneas de métricas comparten request_id. La
         # versión es la que eligió --prompt, el nombre del archivo: no depende de que alguien
         # se acuerde de actualizar el campo version del YAML.
-        response = triage(args.ticket, chain, prompt, recorder(args.prompt, prompt))
+        # La caché es el extra credit de la fase 8 (src/cache.py). Solo la CLI la usa: el runner
+        # y el set adversarial llaman a triage() sin ella, porque miden el modelo (D2).
+        cache = None if args.no_cache else Cache()
+        response = triage(args.ticket, chain, prompt, recorder(args.prompt, prompt), cache=cache)
     except Derivation as derived:
         # Decisión 3 de PLAN.md: un ticket derivado también imprime el JSON del contrato, y el
         # código 3 avisa que no es una clasificación. Así quien consume nunca se queda sin JSON,

@@ -12,6 +12,7 @@ import contextlib
 import io
 import json
 import logging
+import os
 import shutil
 import sys
 import tempfile
@@ -29,6 +30,8 @@ from src.providers import LLMResult, OutOfCredit
 
 TMP = Path(tempfile.mkdtemp(prefix="check_adversarial_"))
 atexit.register(shutil.rmtree, TMP, ignore_errors=True)
+# Si el script usara la caché, escribiría acá: un check de abajo dice si pasó.
+os.environ["CACHE_PATH"] = str(TMP / "cache.json")
 logging.disable(logging.CRITICAL)  # los avisos de los guardrails ensuciarían el reporte
 
 resultados = []  # lista de (nombre_del_caso, paso_bien: bool)
@@ -111,6 +114,7 @@ check("cada llamada queda en la corrida con tokens, latencia y costo; la derivad
 check("la corrida dice el modelo, las llamadas, la huella del prompt y un costo None si falta el precio (nunca 0)",
       [corrida["run"].get(k, "falta") for k in ("model", "calls", "prompt_hash", "cost_usd")] == ["credulo", 3, prompt_hash(load_prompt("v3")), None],
       corrida["run"])
+check("la corrida no usa la caché: mide el modelo (fase 8, D2)", not (TMP / "cache.json").exists())
 check("la corrida no escribe en data/metrics.jsonl (ese registro es de la CLI)",
       (DEFAULT_PATH.read_bytes() if DEFAULT_PATH.exists() else b"") == metricas_antes)
 

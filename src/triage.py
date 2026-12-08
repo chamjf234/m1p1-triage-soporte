@@ -25,6 +25,7 @@ import time
 
 from pydantic import ValidationError
 
+from src.cache import key
 from src.guardrails import MARKED, check_input, check_output, derivation, redact
 from src.prompts import build_messages
 from src.providers import ProviderUnavailable
@@ -120,7 +121,7 @@ def _ignore(call: dict) -> None:
     """El record por defecto: no registra nada. Lo usan las specs que no miran las métricas."""
 
 
-def triage(ticket: str, chain: list, prompt: dict, record=_ignore, guardrails: bool = True) -> TriageResponse:
+def triage(ticket: str, chain: list, prompt: dict, record=_ignore, guardrails: bool = True, cache=None) -> TriageResponse:
     """Clasifica un ticket y devuelve una respuesta que cumple el contrato.
 
     chain: los proveedores en orden de preferencia, como "fábricas": cualquier cosa que, al
@@ -133,6 +134,11 @@ def triage(ticket: str, chain: list, prompt: dict, record=_ignore, guardrails: b
         escritura (OSError).
     guardrails: con False corre sin redactar y sin las compuertas de la fase 7. Solo lo usa
         evals/adversarial.py, para medir qué hace un ataque cuando nada lo frena.
+    cache: una Cache de src/cache.py, o None (el default: no se usa). Solo la pasa la CLI; el
+        runner y el set adversarial miden el modelo y no la usan (fase 8, D2). Se guarda solo
+        la respuesta del primer proveedor, sin fallback (D3): nunca una derivación ni la del
+        respaldo. Con guardrails=False la caché guardaría y serviría respuestas sin las compuertas:
+        hoy nadie combina las dos cosas (la CLI siempre usa guardrails), pero no está prohibido.
 
     Pasa al siguiente proveedor SOLO ante ProviderUnavailable (incluido OutOfCredit). Los
     demás errores salen tal cual, sin fallback (diseño §4): un error de configuración o un
@@ -156,6 +162,33 @@ def triage(ticket: str, chain: list, prompt: dict, record=_ignore, guardrails: b
         if action == "marcar":
             log.warning("guardrail de entrada: %s; el modelo lo clasifica igual", reason)
 
+    # La caché va después de la compuerta de entrada (un ticket bloqueado nunca llega acá) y
+    # antes del modelo, que es lo que se quiere ahorrar.
+    first, cache_key = None, None
+    if cache is not None:
+        # El primer proveedor se construye ya, sin llamarlo: la clave necesita su modelo. El bucle
+        # de abajo lo reusa, así que se construye una sola vez.
+        first = chain[0]()
+        cache_key = key(ticket, prompt, first.model)
+        start = time.perf_counter()
+        cached = cache.get(cache_key)
+        # La guardada vuelve a pasar la compuerta de salida: si las reglas se endurecieron desde
+        # que se guardó, cuenta como ausente y se le pregunta al modelo. Cuesta microsegundos.
+        # Se revisa sin la marca, igual que en el camino normal: la marca no la escribió el modelo.
+        if cached is not None and not (guardrails and check_output(cached, ticket, prompt["system"])):
+            # Un acierto también deja su línea de métricas: 0 tokens, costo 0 y cached. Así el
+            # ahorro queda medido en el mismo registro. attempt queda en null: no hubo intento.
+            record({"provider": first.name, "model": first.model, "attempt": None, "fallback_from": None,
+                    "prompt_tokens": 0, "completion_tokens": 0, "cached": True,
+                    "latency_s": round(time.perf_counter() - start, 3)})
+            log.info("caché | %s | respuesta guardada, sin llamar al modelo", first.model)
+            # La marca la decide la compuerta de entrada de ESTA corrida, no la de cuando se guardó:
+            # si una regla de check_input cambió desde entonces, el acierto no trae una marca vieja
+            # ni se queda sin la que hoy corresponde. Por eso la caché guarda la respuesta sin marca.
+            if action == "marcar":
+                cached.actions.append(MARK_ACTION)
+            return cached
+
     # El Router de M1L1 es una clase; acá alcanza con este bucle (diseño §3).
     fallback_from = None  # el proveedor que cayó justo antes; None mientras no haya fallback
     for i, make_provider in enumerate(chain):
@@ -163,7 +196,7 @@ def triage(ticket: str, chain: list, prompt: dict, record=_ignore, guardrails: b
         # NVIDIA que falta no corta la CLI (hallazgo 15 de la verificación).
         # La construcción va fuera del try: si falla (hoy, solo con ConfigError, por una key que
         # falta), el error sale tal cual, sin fallback.
-        provider = make_provider()
+        provider = first if i == 0 and first is not None else make_provider()
         try:
             response = _triage_with(provider, ticket, prompt, record, fallback_from, guardrails)
         except ProviderUnavailable as error:
@@ -175,6 +208,11 @@ def triage(ticket: str, chain: list, prompt: dict, record=_ignore, guardrails: b
             # de salida dicen qué proveedor respondió.
             fallback_from = provider.name
             continue
+        if cache is not None and i == 0:
+            # i == 0: respondió el primero, sin fallback. La del respaldo no se guarda (D3): no
+            # ahorra nada (NVIDIA es gratis) y es una respuesta de modo degradado. Se guarda sin la
+            # marca, que se agrega abajo (y en el acierto) según lo que decida la entrada cada vez.
+            cache.put(cache_key, response)
         if action == "marcar":
             # La marca va después de la compuerta de salida: es un aviso nuestro para el agente,
             # no algo que escribió el modelo.

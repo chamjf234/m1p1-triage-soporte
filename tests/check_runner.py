@@ -41,6 +41,8 @@ atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 # Un runner que además registrara sus llamadas en metrics.jsonl (el registro de la CLI)
 # escribiría acá y no en data/metrics.jsonl, que se sube al repo. Un check de abajo dice si pasó.
 os.environ["METRICS_PATH"] = str(TMP / "metrics.jsonl")
+# Lo mismo con la caché: si un runner roto la usara, escribiría acá.
+os.environ["CACHE_PATH"] = str(TMP / "cache.json")
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -384,6 +386,7 @@ with seccion("un caso que el guardrail de entrada bloquea"):
           (c7.get("got"), corrida["run"].get("model"), len(Falso.tickets) - n))
 
 check("el runner no escribe en metrics.jsonl: ese registro es de las ejecuciones de la CLI", not (TMP / "metrics.jsonl").exists())
+check("el runner no usa la caché: mide el modelo (fase 8, D2)", not (TMP / "cache.json").exists())
 # Si un runner roto escribió en evals/results/, el detalle dice qué borrar.
 nuevas = sorted({n for n, _ in foto(REALES[0]) or []} - {n for n, _ in ANTES[0] or []})
 check("evals/results/, evals/dataset.jsonl y data/metrics.jsonl de verdad quedaron iguales",

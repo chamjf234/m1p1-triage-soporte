@@ -8,6 +8,11 @@
 __pycache__/
 *.pyc
 
+# La caché de respuestas (fase 8) no se sube: guarda respuestas en claro, que pueden traer
+# datos del cliente, y el repo es público.
+data/cache.json
+data/cache.json.tmp
+
 # metrics.jsonl SÍ se sube: la consigna pide al menos una ejecución registrada.
 # Las corridas de evals (evals/results/) también: son la evidencia de la tabla del README (D5 de la fase 5).
 
