@@ -130,6 +130,12 @@ descuento?"`. Si no, argparse lo lee como una opción.
 6. La compuerta de salida la revisa. Si no pasa, deriva.
 7. Se imprime el JSON, y cada llamada al modelo deja su línea en `metrics.jsonl`.
 
+**Sobre los comentarios del código.** Algunos citan documentos de trabajo que no forman parte de la
+entrega: la hoja de ruta (`PLAN.md`), los diseños de cada fase ("diseño §4", "D2"), los hallazgos
+de una verificación y las filas de un repaso de las clases. Se dejaron como referencia del
+proceso, pero no hace falta abrirlos: cada comentario explica igual el porqué de lo que hace el
+código.
+
 ## Context engineering: técnica elegida y por qué
 
 **La técnica elegida es v3.** Tiene dos partes:
