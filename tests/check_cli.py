@@ -356,8 +356,8 @@ usada = claude[-1] if claude else {}  # la última llamada es la que respondió 
 # "model" o un token de FIELDS, y sin ellos el costo deja de poder rehacerse.
 COLUMNAS = ["timestamp", "request_id", "prompt_version", "prompt_hash", "provider", "model", "attempt",
             "fallback_from", "finish", "error", "prompt_tokens", "completion_tokens", "total_tokens",
-            "latency_s", "cost_usd"]
-check("cadena -> cada línea tiene las 15 columnas, en orden",
+            "latency_s", "cost_usd", "cached"]  # cached: fase 8, la caché
+check("cadena -> cada línea tiene las 16 columnas, en orden",
       bool(claude) and all(list(linea) == COLUMNAS for linea in claude), repr(claude).encode())
 check("cadena -> la llamada que respondió es de anthropic, sin error y con finish stop",
       (usada.get("provider"), usada.get("error"), usada.get("finish")) == ("anthropic", None, "stop"), repr(usada).encode())
